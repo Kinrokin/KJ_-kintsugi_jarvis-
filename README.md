@@ -6,7 +6,7 @@ A governed household-agent research prototype that separates **obligations,
 software actions, and evidence of completion**. Built to reduce administrative
 burden without turning a language model's confidence into authority.
 
-**Robert King · AI-assisted systems design · Public research/portfolio edition 1.1**
+**Robert King · AI-assisted systems design · Public research/portfolio edition 1.3**
 
 [Read the case study](docs/CASE_STUDY.md) · [Reproduce the results](docs/REPRODUCIBILITY.md) ·
 [Inspect the architecture](docs/ARCHITECTURE.md) · [Known limits](docs/LIMITATIONS.md) ·
@@ -16,7 +16,9 @@ burden without turning a language model's confidence into authority.
 > operator-reported Google Workspace calibration. Not a production service,
 > unattended banking agent, certified safety system, or globally enforced broker.
 
-[Inspect a reminder’s due time, provider response and browser reports](docs/REMINDER_RECEIPTS.md).
+[Inspect a reminder’s history](docs/REMINDER_RECEIPTS.md) · [Open the private 30-day follow-up diary](https://kinrokin.github.io/Kinrokin/field-observation/)
+
+The diary can record whether a household misses fewer commitments, needs fewer manual fixes or spends less time on reminders. Participation starts only when an operator chooses to enroll. The early field observations have no sustained follow-up denominator. [How to interpret a trial](docs/FOLLOW_UP_DIARY.md)
 
 ## Why this exists
 
@@ -35,7 +37,7 @@ The project developed through three complementary tracks:
 
 ## The engineering result
 
-The September reference verified **311 household tests and 158 bridge tests**. The December repair adds three household regression tests and a cross-component restart demonstration.
+The September reference verified **311 household tests and 158 bridge tests**. The December edition exercises 319 household tests, the 158 bridge tests, and a cross-component restart. Private-browser diary acceptance runs separately on fictional records.
 These are two suites, not 469 independently proven security properties. Generated
 mutation/sequence iterations are reported separately inside their parent tests.
 See the [machine-readable evidence](evidence/reference/README.md) for exact scope,

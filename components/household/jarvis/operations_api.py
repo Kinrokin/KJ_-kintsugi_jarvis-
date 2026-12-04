@@ -55,7 +55,10 @@ def post(c,path,b):
             s.set_mail_state(b['id'],'IMPORTED')
             return {'obligation_id':oid,'status':'CANDIDATE_NOT_ACCEPTED','provider_effects':0}
         if path=='/api/measure':
-            keys(b,{'kind','value','event_id'});h=Household(home/'household')
+            keys(b, {'kind', 'value', 'event_id'})
+            if b['event_id'] is None:
+                raise Refused('Measurement ID required')
+            h=Household(home/'household')
             try:h.measure(b['kind'],b['value'],b['event_id'])
             finally:h.close()
             return {'status':'USER_RECORDED_NOT_INDEPENDENTLY_VERIFIED'}

@@ -1,5 +1,5 @@
 {
-  "edition": "portfolio-1.2",
+  "edition": "portfolio-1.3",
   "date": "2026-12-04",
   "publisher_authenticated": false,
   "files": [
@@ -35,8 +35,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 3959,
-      "sha256": "38e9e43f331d9a3410dab87e4890d614f6543f172ccb5e7d5c3a934d0b7c6fa5"
+      "bytes": 5260,
+      "sha256": "9ff2f3824a7030462199a248eff9efcf4a5c94474b2cd9e0d00e6f55e0fa65a0"
     },
     {
       "path": "CITATION.cff",
@@ -60,8 +60,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5752,
-      "sha256": "ec4be13164d56fc2092c9dd359f35aaf46efed3f4a74d84e5f4a1a343e14337d"
+      "bytes": 6196,
+      "sha256": "a5d6b2f3c8aafce299867f52ca45f687ea8f5a61216ce0dd04cfb168c58acfb0"
     },
     {
       "path": "SECURITY.md",
@@ -420,8 +420,8 @@
     },
     {
       "path": "components/household/docs/VALUE_TRIAL.md",
-      "bytes": 1806,
-      "sha256": "e47a6bc014c8e6c9254efbfe60c59c25e23f8cf1076b2fbd0d370b47bd456b62"
+      "bytes": 2137,
+      "sha256": "6522b2c3937efe5ef2ddc2f9c1e6b373b6bf14095fe1d4ee28e1d3d3497f85cf"
     },
     {
       "path": "components/household/docs/WORK_AND_SKILLS.md",
@@ -490,8 +490,8 @@
     },
     {
       "path": "components/household/jarvis/household.py",
-      "bytes": 30048,
-      "sha256": "34e6fa8d4c3d7e7657cb01f8d704510b9d7937ac16853854db6751d35bf9dfdd"
+      "bytes": 30509,
+      "sha256": "f2dfbdc85de29db94d0addcba9797564eaaec209bd7b8ca4587a57497908aaa4"
     },
     {
       "path": "components/household/jarvis/mail_ingest.py",
@@ -525,8 +525,8 @@
     },
     {
       "path": "components/household/jarvis/operations_api.py",
-      "bytes": 4394,
-      "sha256": "f712437882917c1727b8178ccc32ee2544362434f73c5deb03e4bc6c7acf7891"
+      "bytes": 4504,
+      "sha256": "650c2f1114da5f4afe0c58be5908e5eace0b7fdb583ebcf3861a12db12eae282"
     },
     {
       "path": "components/household/jarvis/runtime.py",
@@ -735,8 +735,8 @@
     },
     {
       "path": "components/household/tests/test_operations.py",
-      "bytes": 11271,
-      "sha256": "71791b8d37296982d5656881bc7f92e99b931f7e7ff4023fe758b608f515e3e0"
+      "bytes": 14091,
+      "sha256": "0066ab71de4e11fc08be6e7bb34930207a545531802e10e63757f78bb827a9cf"
     },
     {
       "path": "components/household/tests/test_phone_trial_contract.py",
@@ -815,8 +815,13 @@
     },
     {
       "path": "docs/FIELD_CALIBRATION.md",
-      "bytes": 2609,
-      "sha256": "3cbda830f2dbf16e6878537d177ab06713bb484f49519361ad44e599eb7e3768"
+      "bytes": 2920,
+      "sha256": "3397d1799a301c209ae88b8afeb121be8e2498ff216182b31dd24c922e9febd0"
+    },
+    {
+      "path": "docs/FOLLOW_UP_DIARY.md",
+      "bytes": 4471,
+      "sha256": "23be0dced3f8066740caf51b6aeba4688b705c0a4e7ca5692909dad27dbf1c64"
     },
     {
       "path": "docs/LIMITATIONS.md",
@@ -949,6 +954,11 @@
       "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
     },
     {
+      "path": "site/field-observation.html",
+      "bytes": 28404,
+      "sha256": "10b0ff717aec00a077f98f9decbacd0ac837c1fc7078719ed2a9b56bd813c6da"
+    },
+    {
       "path": "site/index.html",
       "bytes": 5738,
       "sha256": "006d1a30c58aeade2516ed0f13f25e3a06a25d9ba0d78069ac190e11ebb4001f"
@@ -989,6 +999,11 @@
       "sha256": "559a5075759be6e0ddac8adfbba291c441034311b60810ad44e371d26e04f0ce"
     },
     {
+      "path": "tools/check_follow_up_diary.py",
+      "bytes": 8495,
+      "sha256": "0be732f3240e50ab5dbdc9ba564269a2d003f1530fa78fc20662c174ef91994a"
+    },
+    {
       "path": "tools/check_publication.py",
       "bytes": 2609,
       "sha256": "8a0c15376b226420163159026e2e7f5f16e1f2ba722a144aadced459e722a71f"
@@ -1006,7 +1021,7 @@
     {
       "path": "tools/package.py",
       "bytes": 1463,
-      "sha256": "196238ce7b43fedfa5adaf24fe3567df0549bf6916b0a03666d5216d1dca432a"
+      "sha256": "e5600a47b51d672817474c4185fee9a2d3d9dc14095ca0cd36580a69b81c42cd"
     },
     {
       "path": "tools/reminder_browser_acceptance.py",

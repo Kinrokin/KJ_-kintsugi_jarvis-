@@ -1,5 +1,16 @@
 # Changelog
 
+## Portfolio edition 1.3 — 2026-12-04
+
+The voluntary [household follow-up diary](docs/FOLLOW_UP_DIARY.md) compares 15 days of ordinary practice with 15 days of JARVIS and offers one retrospective check of actual use the following week. Daily counts can be kept locally without names or task content. A retry of a household measurement now returns its original value and time. Reusing that ID with a different value returns a conflict. The diary and API checks used fictional data.
+
+| Component file | Previous SHA-256 | New SHA-256 |
+|---|---|---|
+| `components/household/docs/VALUE_TRIAL.md` | `e47a6bc014c8e6c9254efbfe60c59c25e23f8cf1076b2fbd0d370b47bd456b62` | `6522b2c3937efe5ef2ddc2f9c1e6b373b6bf14095fe1d4ee28e1d3d3497f85cf` |
+| `components/household/jarvis/household.py` | `34e6fa8d4c3d7e7657cb01f8d704510b9d7937ac16853854db6751d35bf9dfdd` | `f2dfbdc85de29db94d0addcba9797564eaaec209bd7b8ca4587a57497908aaa4` |
+| `components/household/jarvis/operations_api.py` | `f712437882917c1727b8178ccc32ee2544362434f73c5deb03e4bc6c7acf7891` | `650c2f1114da5f4afe0c58be5908e5eace0b7fdb583ebcf3861a12db12eae282` |
+| `components/household/tests/test_operations.py` | `71791b8d37296982d5656881bc7f92e99b931f7e7ff4023fe758b608f515e3e0` | `0066ab71de4e11fc08be6e7bb34930207a545531802e10e63757f78bb827a9cf` |
+
 ## Portfolio edition 1.2 — 2026-12-04
 
 The household service retains separate scheduled, dispatched, provider and browser evidence. Retried reports keep their first timestamp. Earlier records retain their available summary and unknown phases. The desktop browser exercise covers the public worker and HTTP receipt path using fictional reminders. See [the operator guide](docs/REMINDER_RECEIPTS.md).
