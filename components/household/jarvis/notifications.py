@@ -47,13 +47,18 @@ def queue_event(store,event,now=None):
         if instant(sub['created'])>instant(event['created']):continue  # No historical reminders on opt-in.
         nid=digest({'event':event['id'],'sub':sub['id']});token=secrets.token_urlsafe(32)
         with transaction(store.db):
-            count+=store.db.execute('INSERT OR IGNORE INTO notifications VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL)',
+            inserted=store.db.execute('INSERT OR IGNORE INTO notifications VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL)',
                 (nid,'routine',event['id'],sub['id'],'QUEUED',iso(now),event['expires'],digest(token),token)).rowcount
+            if inserted:
+                store.record_notification_receipt(nid,'cue_created',instant(event['created']))
+                if event.get('due_at'):
+                    store.record_notification_receipt(nid,'due',instant(event['due_at']))
+                count+=1
     return count
 
 def ack(store,nid,token,phase,now=None):
     now=now or now_utc()
-    if phase not in {'displayed','opened'}:raise Refused('Acknowledgment phase refused')
+    if phase not in {'displayed','opened','display_failed'}:raise Refused('Acknowledgment phase refused')
     with transaction(store.db):
         r=store.db.execute('SELECT * FROM notifications WHERE id=?',(nid,)).fetchone()
         if not r or not isinstance(token,str) or len(token)>200 or not hmac.compare_digest(r['ack_hash'],digest(token)):
@@ -61,7 +66,8 @@ def ack(store,nid,token,phase,now=None):
         if r['status'] not in {'DISPATCHED','PUSH_ACCEPTED','UNKNOWN_DELIVERY','CLIENT_REPORTED_DISPLAYED','CLIENT_REPORTED_OPENED'}:
             raise Refused('Notification not dispatched')
         if now>instant(r['expires'])+timedelta(days=7):raise Refused('Acknowledgment expired')
-        if r['status']=='CLIENT_REPORTED_OPENED':return {'status':r['status'],'completion_changed':False}
+        store.record_notification_receipt(nid,phase,now)
+        if phase=='display_failed' or r['status']=='CLIENT_REPORTED_OPENED' or (phase=='displayed' and r['status']=='CLIENT_REPORTED_DISPLAYED'):return {'status':r['status'],'completion_changed':False}
         status='CLIENT_REPORTED_OPENED' if phase=='opened' else 'CLIENT_REPORTED_DISPLAYED'
         store.db.execute('UPDATE notifications SET status=?,client_report=? WHERE id=?',(status,iso(now),nid))
     return {'status':status,'completion_changed':False}
@@ -93,7 +99,7 @@ class WebPushSender:
             except WebPushException as e:
                 return getattr(e,'status_code',None) or (e.response.status_code if e.response is not None else 0)
 
-def dispatch(store,sender,now=None,limit=8,eligible=None):
+def dispatch(store,sender,now=None,limit=8,eligible=None,receipt_clock=now_utc):
     now=now or now_utc();out=[]
     if store.get('outbound_paused',False):return [{'status':'OUTBOUND_PAUSED'}]
     for raw in store.db.execute("SELECT * FROM notifications WHERE status='QUEUED' ORDER BY created LIMIT ?",(limit,)).fetchall():
@@ -109,6 +115,7 @@ def dispatch(store,sender,now=None,limit=8,eligible=None):
         except Exception:code=0
         status='PUSH_ACCEPTED' if code in (200,201,202) else 'ENDPOINT_EXPIRED' if code in (404,410) else 'UNKNOWN_DELIVERY' if code==0 or code>=500 else 'PUSH_REJECTED'
         with transaction(store.db):
+            store.record_notification_receipt(r['id'],status,receipt_clock())
             # A fast client acknowledgment must not be overwritten by a slow send return.
             store.db.execute("UPDATE notifications SET status=? WHERE id=? AND status='DISPATCHED'",(status,r['id']))
             if code in (404,410):store.db.execute('UPDATE subscriptions SET active=0 WHERE id=?',(r['sub_id'],))

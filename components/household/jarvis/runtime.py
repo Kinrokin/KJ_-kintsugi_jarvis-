@@ -123,7 +123,7 @@ class Worker:
                     used=store.db.execute("SELECT count(*) FROM notifications WHERE attempted LIKE ?",(day+'%',)).fetchone()[0]
                     if used<self.c['push']['daily_limit'] and store.db.execute('SELECT count(*) FROM subscriptions WHERE active=1').fetchone()[0]:
                         for r in snap['upcoming']:h.remind(r['id'],now)
-                    for e in h.db.execute('SELECT * FROM delivery_outbox WHERE expires>?',(iso(now),)).fetchall():
+                    for e in h.db.execute('SELECT o.*,s.due_at FROM delivery_outbox o LEFT JOIN cue_schedule s ON s.cue_id=o.id WHERE o.expires>?',(iso(now),)).fetchall():
                         queue_event(store,dict(e),now)
                     day=now.date().isoformat()
                     used=store.db.execute("SELECT count(*) FROM notifications WHERE attempted LIKE ?",(day+'%',)).fetchone()[0]

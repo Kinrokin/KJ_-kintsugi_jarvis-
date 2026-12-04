@@ -13,6 +13,10 @@ class ServiceStore:
         CREATE TABLE IF NOT EXISTS mail(id TEXT PRIMARY KEY,source TEXT NOT NULL,provider_id TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,seen_at TEXT NOT NULL,UNIQUE(source,provider_id));
         CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,body TEXT NOT NULL,active INTEGER NOT NULL,created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY,topic TEXT NOT NULL,object_id TEXT NOT NULL,sub_id TEXT NOT NULL,status TEXT NOT NULL,created TEXT NOT NULL,expires TEXT NOT NULL,ack_hash TEXT NOT NULL,ack_token TEXT NOT NULL,attempted TEXT,client_report TEXT,UNIQUE(topic,object_id,sub_id));
+        CREATE TABLE IF NOT EXISTS notification_receipts(
+            notification_id TEXT NOT NULL REFERENCES notifications(id),
+            phase TEXT NOT NULL, observed_at TEXT NOT NULL,
+            PRIMARY KEY(notification_id,phase));
         CREATE TABLE IF NOT EXISTS worker_events(seq INTEGER PRIMARY KEY,at TEXT NOT NULL,kind TEXT NOT NULL,code TEXT NOT NULL);
         ''')
     def close(self):self.db.close()
@@ -55,6 +59,29 @@ class ServiceStore:
     def event(self,kind,code,now=None):
         # Codes only. No exception bodies, source content, tokens or HTTP URLs.
         self.db.execute('INSERT INTO worker_events(at,kind,code) VALUES(?,?,?)',(iso(now or now_utc()),kind,code))
+    def record_notification_receipt(self, notification_id, phase, observed_at):
+        # A transport retry cannot rewrite the first observation of this phase.
+        self.db.execute("INSERT OR IGNORE INTO notification_receipts VALUES(?,?,?)",
+                        (notification_id, phase, iso(observed_at)))
+
+    def recent_notification_receipts(self):
+        rows = self.db.execute("""
+            WITH recent AS (SELECT id, created, attempted, expires, status FROM notifications
+                            ORDER BY created DESC, id LIMIT 25)
+            SELECT n.*, r.phase, r.observed_at FROM recent n
+            LEFT JOIN notification_receipts r ON r.notification_id=n.id
+            ORDER BY n.created DESC,n.id,r.observed_at,r.phase
+        """)
+        records = {}
+        for row in rows:
+            identifier = row['id']
+            if identifier not in records:
+                records[identifier] = dict(id=identifier, queued=row['created'],
+                    attempted=row['attempted'], expires=row['expires'], status=row['status'], observations={})
+            if row['phase']:
+                records[identifier]['observations'][row['phase']] = row['observed_at']
+        return list(records.values())
+
     def overview(self,required,now=None,max_age=1800,heartbeat_max_age=120):
         now=now or now_utc();sources=[]
         for name in required:

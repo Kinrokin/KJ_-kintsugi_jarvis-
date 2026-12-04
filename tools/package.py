@@ -7,7 +7,7 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--out',type=Path,default=ROOT/'dist');a=ap.parse_args();out=a.out.resolve();out.mkdir(parents=True,exist_ok=True)
     m=json.loads((ROOT/'PUBLICATION_MANIFEST.json').read_text())
     entries=m['files']+[{'path':'PUBLICATION_MANIFEST.json'}]
-    zpath=out/'KINTSUGI_JARVIS_PORTFOLIO_1_1.zip'
+    zpath=out/'KINTSUGI_JARVIS_PORTFOLIO_1_2.zip'
     with zipfile.ZipFile(zpath,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for e in sorted(entries,key=lambda e:e['path']):
             p=ROOT/e['path'];b=p.read_bytes()
