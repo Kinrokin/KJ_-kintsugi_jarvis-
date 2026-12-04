@@ -35,8 +35,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 5260,
-      "sha256": "9ff2f3824a7030462199a248eff9efcf4a5c94474b2cd9e0d00e6f55e0fa65a0"
+      "bytes": 5617,
+      "sha256": "94e712ef187247f5881bb54ae0e850db8efa97e42aad9918c2daf58d66deaadb"
     },
     {
       "path": "CITATION.cff",
@@ -840,8 +840,8 @@
     },
     {
       "path": "docs/RECOVERED_HANDOFF.md",
-      "bytes": 3258,
-      "sha256": "0cf32bf486250c926b5c4eb7868892ff026e5d7e55afc0678eacc592d912fae7"
+      "bytes": 3603,
+      "sha256": "c5ff6c271ac63d272a5ed365e2883fc54e21341454197e2b37915e9c4c8f0c7b"
     },
     {
       "path": "docs/REMINDER_RECEIPTS.md",
@@ -1004,6 +1004,11 @@
       "sha256": "0be732f3240e50ab5dbdc9ba564269a2d003f1530fa78fc20662c174ef91994a"
     },
     {
+      "path": "tools/check_household_handoff.py",
+      "bytes": 3747,
+      "sha256": "a4fd4a6fd6f02a48630355472a46f4316ccc0168c74f36583eed207f92ec5091"
+    },
+    {
       "path": "tools/check_publication.py",
       "bytes": 2609,
       "sha256": "8a0c15376b226420163159026e2e7f5f16e1f2ba722a144aadced459e722a71f"
@@ -1015,8 +1020,8 @@
     },
     {
       "path": "tools/household_handoff.py",
-      "bytes": 4191,
-      "sha256": "c30896478e14269ca8b7d9dce3b84eef6b9b205d0b199e4968ee571f9ec11470"
+      "bytes": 6821,
+      "sha256": "9f003e42a0ea1916527afd24392a474461b32cdbcb6fbb844b926ffa49017c20"
     },
     {
       "path": "tools/package.py",
@@ -1030,8 +1035,8 @@
     },
     {
       "path": "tools/reproduce.py",
-      "bytes": 3719,
-      "sha256": "b1b396761f0159219ddecd72777bf2c7ae05322d7880ef42571fde78e8b4c9d8"
+      "bytes": 3810,
+      "sha256": "276d4f114ae4f180ea2178bc1d37cd6823e6ecf4f41f5f6f5bd578790ad190a8"
     },
     {
       "path": "tools/verify_manifest.py",

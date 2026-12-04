@@ -1,5 +1,9 @@
 # Changelog
 
+## Candidate verification correction · 2026-12-04
+
+The school-pickup demonstration now performs both interruptions with optimized Python, reads the local counts while interrupted and after recovery, checks the persisted gateway acknowledgment and tests a premature household completion. An additional test exercises the normal and optimized interpreters.
+
 ## Portfolio edition 1.3 — 2026-12-04
 
 The voluntary [household follow-up diary](docs/FOLLOW_UP_DIARY.md) compares 15 days of ordinary practice with 15 days of JARVIS and offers one retrospective check of actual use the following week. Daily counts can be kept locally without names or task content. A retry of a household measurement now returns its original value and time. Reusing that ID with a different value returns a conflict. The diary and API checks used fictional data.
