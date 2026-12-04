@@ -21,6 +21,7 @@ class Household:
                 raise Refused('Existing state is not schema 3.1; no migration was performed') from None
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS day_modes(zone TEXT NOT NULL,day TEXT NOT NULL,mode TEXT NOT NULL,decided_at TEXT NOT NULL,PRIMARY KEY(zone,day));
         CREATE TABLE IF NOT EXISTS delivery_outbox(id TEXT PRIMARY KEY,occurrence_id TEXT NOT NULL,created TEXT NOT NULL,expires TEXT NOT NULL,user_revision INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS routines(id TEXT PRIMARY KEY,body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS occurrences(id TEXT PRIMARY KEY,routine_id TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL);
@@ -39,15 +40,22 @@ class Household:
         row=self.db.execute("SELECT v FROM meta WHERE k='household_timezone'").fetchone()
         return row['v'] if row else 'America/Chicago'
     def set_household_timezone(self,name):
-        """Set the calendar used by household-wide day modes without moving historical days."""
+        """Choose the calendar for new day selections. Earlier intervals keep their zone."""
         ZoneInfo(name)
         with transaction(self.db):
-            used=self.db.execute("SELECT 1 FROM meta WHERE k LIKE 'mode:%' LIMIT 1").fetchone()
-            if used and self.household_timezone()!=name:
-                raise Refused('Existing day modes belong to the recorded household timezone')
             self.db.execute("INSERT OR REPLACE INTO meta VALUES('household_timezone',?)",(name,))
-    def _mode_day(self,when):
-        return when.astimezone(ZoneInfo(self.household_timezone())).date().isoformat()
+    def _day_selections(self):
+        # The old banner and UI submitter both used Chicago dates.
+        by_zone={}
+        for r in self.db.execute("SELECT k,v FROM meta WHERE k LIKE 'mode:%'"):
+            by_zone.setdefault('America/Chicago',{})[r['k'][5:]]=('',0,r['v'])
+        for r in self.db.execute('SELECT rowid,zone,day,mode,decided_at FROM day_modes'):
+            by_zone.setdefault(r['zone'],{})[r['day']]=(r['decided_at'],r['rowid'],r['mode'])
+        return {ZoneInfo(k):v for k,v in by_zone.items()}
+    @staticmethod
+    def _mode_at(when,selections):
+        matches=(rows.get(when.astimezone(zone).date().isoformat()) for zone,rows in selections.items())
+        return max((entry for entry in matches if entry is not None),default=('',0,'normal'))
     def _event(self,kind,oid,body,now):
         self.db.execute('INSERT INTO history(at,kind,object_id,body) VALUES(?,?,?,?)',(iso(now),kind,oid,canonical(body)))
     def _get(self,table,oid):
@@ -249,12 +257,17 @@ class Household:
                     captured['status']='TRIAGED';self.db.execute('UPDATE captures SET body=? WHERE id=?',(canonical(captured),oid))
                 result['id']=task_id
             elif op in {'simplify','normal'}:
-                tz=self.household_timezone()
-                if c.get('timezone',tz)!=tz:
-                    raise Conflict('Day selection belongs to a different household timezone; refresh and review it')
-                day=self._mode_day(occurred_at)
-                self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('mode:'+day,'minimum' if op=='simplify' else 'normal'))
-                result['mode']='minimum' if op=='simplify' else 'normal';result['mode_date']=day
+                tz=c.get('timezone',self.household_timezone())
+                day=occurred_at.astimezone(ZoneInfo(tz)).date().isoformat()
+                mode='minimum' if op=='simplify' else 'normal'
+                # An old outbox must not override a choice the user made later.
+                stamp=occurred_at.astimezone(UTC).isoformat(timespec='microseconds')
+                updated=self.db.execute("""INSERT OR REPLACE INTO day_modes(zone,day,mode,decided_at)
+                    SELECT ?,?,?,? WHERE ?>=COALESCE((SELECT decided_at FROM day_modes WHERE zone=? AND day=?),'')""",
+                    (tz,day,mode,stamp,stamp,tz,day))
+                result['applied']=bool(updated.rowcount)
+                result['mode']=self._mode_at(occurred_at,self._day_selections())[2]
+                result['mode_date']=day
             elif op in {'done','undo','skip'}:
                 b=self._get('occurrences',oid)
                 if op=='done' and b['status']=='DONE':
@@ -270,9 +283,8 @@ class Household:
                             variant=c['client_event'].get('completion_variant')
                             if variant not in {'minimum','full'}:raise Refused('Queued completion must name the steps actually displayed')
                         else:
-                            day=self._mode_day(instant(b['due']))
-                            m=self.db.execute('SELECT v FROM meta WHERE k=?',('mode:'+day,)).fetchone()
-                            variant='minimum' if m and m['v']=='minimum' else 'full'
+                            selected=self._mode_at(instant(b['due']),self._day_selections())
+                            variant='minimum' if selected[2]=='minimum' else 'full'
                         b.update(status='DONE',basis='user_reported',completed_at=iso(occurred_at),completion_version=variant,
                                  completion_received_at=iso(now),completion_time_basis='client_reported' if c.get('client_event') else 'synchronous_local_command')
                     elif op=='skip': b.update(status='SKIPPED',basis='user_reported_skip',completed_at=None,skipped_at=iso(occurred_at))
@@ -361,17 +373,19 @@ class Household:
         result={t:[dict(json.loads(r['body']),**({'revision':r['revision']} if 'revision' in r.keys() else {})) for r in self.db.execute(f'SELECT * FROM {t}')] for t in ('occurrences','obligations','captures','actions','measurements')}
         tz=self.household_timezone()
         zone=ZoneInfo(tz)
-        modes={row['k'][5:]:row['v'] for row in self.db.execute("SELECT k,v FROM meta WHERE k LIKE 'mode:%'")}
+        modes=self._day_selections()
         for b in result['occurrences']:
             b.setdefault('user_revision',0)
-            day=instant(b['due']).astimezone(zone).date().isoformat()
-            b['display_variant']='minimum' if modes.get(day)=='minimum' else 'full'
+            when,_,selected=self._mode_at(instant(b['due']),modes)
+            b['mode_selected_at']=when or None
+            b['display_variant']='minimum' if selected=='minimum' else 'full'
         result['instance_id']=self.db.execute("SELECT v FROM meta WHERE k='instance'").fetchone()['v']
         result['runtime_version']='3.2.0';result['client_protocol']=1
         result['now']=iso(now);result['household_timezone']=tz;result['external_writes']='NOT_EXPOSED_BY_HOUSEHOLD_UI'
         day=now.astimezone(zone).date().isoformat()
         result['mode_date']=day
-        result['mode']=modes.get(day,'normal')
+        when,_,result['mode']=self._mode_at(now,modes)
+        result['mode_selected_at']=when or None
         result['upcoming']=[b for b in result['occurrences'] if b['status']=='OPEN']
         result['open_obligations']=[b for b in result['obligations'] if b['status']!='DONE']
         return result

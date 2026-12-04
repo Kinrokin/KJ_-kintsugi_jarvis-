@@ -17,14 +17,14 @@ The demo reads the delivered source and simulates a reviewer explicitly selectin
 
 ## Day mode and older work
 
-Household-wide Simplify applies to the due instant expressed in the household's calendar zone. A routine's own zone still determines its scheduled time. Earlier installations default to America/Chicago. A new installation can select its calendar before using a day mode:
+Household-wide Simplify applies to the due instant expressed in the household's calendar zone. A routine's own zone still determines its scheduled time. Earlier installations default to America/Chicago. Select the calendar for new modes with:
 
 ```sh
 cd components/household
 python -m jarvis.cli --state /path/to/private-state init --timezone America/Los_Angeles
 ```
 
-A queued change retains its tap time. A change with a conflicting household zone asks for review. Completed occurrences retain the steps the person reported. The application refuses to reinterpret stored mode days under a different calendar.
+A queued selection retains its tap time and the calendar where it was made. Changing the household zone keeps earlier selections on their original calendar days. When two selected days overlap, the later tap wins even if the earlier one synchronizes last. Completed occurrences retain the steps the person reported.
 
 Open routines are ordered by due time. **Show more routines** makes the remaining cards reachable with a keyboard. **Show earlier captures** makes older inbox entries actionable. The optional browser trial starts the actual local HTTP server using temporary SQLite state and an invented household. It requires Playwright and an installed Chromium executable. From the repository root:
 

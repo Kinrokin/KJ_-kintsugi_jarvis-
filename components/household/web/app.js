@@ -33,7 +33,7 @@ function saveQueue() {
 function saveView() {
   if (!editingAvailable || !persist || !state || !online) return;
   // Cache only the routine view, not tokens, provider receipts, emails or obligations.
-  const view={occurrences:state.occurrences,upcoming:state.upcoming,mode:state.mode,mode_date:state.mode_date,
+  const view={occurrences:state.occurrences,upcoming:state.upcoming,mode:state.mode,mode_date:state.mode_date,mode_selected_at:state.mode_selected_at,
     household_timezone:state.household_timezone,instance_id:state.instance_id,now:state.now,
     runtime_version:state.runtime_version,client_protocol:state.client_protocol,
     obligations:[],open_obligations:[],captures:[],actions:[],measurements:[],cached_view:true};
@@ -53,14 +53,22 @@ function node(tag,text,cls) {const n=document.createElement(tag);if(text!==undef
 function button(text,fn,cls) {const b=node('button',text,cls);b.onclick=fn;return b;}
 function localDay(t,tz) {return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:tz}).format(new Date(t));}
 function when(t,tz=state?.household_timezone||'America/Chicago') {return new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:tz});}
-function queuedMode(day,tz) {
-  const changes=queue.filter(c=>['simplify','normal'].includes(c.op)&&(!c.timezone||c.timezone===tz)&&c.client_event&&localDay(c.client_event.occurred_at,tz)===day);
-  return changes.length ? (changes[changes.length-1].op==='simplify'?'minimum':'normal') : null;
+function queuedMode(instant,confirmedAt) {
+  let latest=confirmedAt?Date.parse(confirmedAt):-Infinity,mode=null;
+  for(const change of queue) {
+    if(!['simplify','normal'].includes(change.op)||!change.client_event)continue;
+    const tz=change.timezone||state.household_timezone||'America/Chicago';
+    const tapped=change.client_event.occurred_at,stamp=Date.parse(tapped);
+    if(stamp>=latest&&localDay(instant,tz)===localDay(tapped,tz)){
+      latest=stamp;mode=change.op==='simplify'?'minimum':'normal';
+    }
+  }
+  return mode;
 }
 function variant(r) {
   if(r.status==='DONE')return r.completion_version;
   const tz=state.household_timezone||'America/Chicago';
-  const day=localDay(r.due,tz),queued=queuedMode(day,tz);
+  const day=localDay(r.due,tz),queued=queuedMode(r.due,r.mode_selected_at);
   return (queued ? (queued==='minimum'?'minimum':'full') : null) || r.display_variant || (state.mode==='minimum'&&day===state.mode_date?'minimum':'full');
 }
 function command(op,args={}) {
@@ -148,7 +156,7 @@ $('moreCaptures').onclick=()=>revealMore('captures',20);
 function render() {
   if(!state)return;
   const tz=state.household_timezone||'America/Chicago',day=localDay(new Date().toISOString(),tz);
-  const effectiveMode=queuedMode(day,tz)||(state.mode_date===day?state.mode:'normal');
+  const effectiveMode=queuedMode(new Date().toISOString(),state.mode_date===day?state.mode_selected_at:null)||(state.mode_date===day?state.mode:'normal');
   $('mode').textContent=effectiveMode==='minimum'?'Minimum day':'Normal day';
   const routines=$('routines');routines.replaceChildren();
   const rows=state.occurrences.filter(x=>x.status!=='SUPERSEDED').sort((a,b)=>{

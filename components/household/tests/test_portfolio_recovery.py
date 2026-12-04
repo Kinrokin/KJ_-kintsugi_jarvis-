@@ -33,7 +33,7 @@ class HouseholdRecallTests(unittest.TestCase):
         self.h.command(dict(command_id='done',op='done',object_id=oid,expected_revision=0),self.now)
         self.assertEqual(self.h.snapshot(self.now)['occurrences'][0]['completion_version'],'minimum')
 
-    def test_household_zone_stays_fixed_for_offline_and_history(self):
+    def test_changing_household_zone_keeps_original_tap_day_and_order(self):
         self.h.set_household_timezone('America/Los_Angeles')
         self.reopen()
         s = self.h.snapshot(self.now)
@@ -43,10 +43,13 @@ class HouseholdRecallTests(unittest.TestCase):
         self.assertEqual(self.h.snapshot(self.now)['mode_date'],'2026-12-04')
         self.assertEqual(self.h.snapshot(self.now)['mode'],'minimum')
         self.assertEqual(self.h.snapshot(self.now+timedelta(days=1))['mode'],'normal')
-        with self.assertRaises(Conflict):
-            self.h.command(dict(cmd,command_id='other',timezone='America/Chicago'),self.now)
-        with self.assertRaises(Refused):
-            self.h.set_household_timezone('America/Chicago')
+        self.h.set_household_timezone('America/Chicago')
+        self.assertEqual(self.h.snapshot(self.now)['mode'],'minimum')
+        self.h.command(dict(command_id='new',op='normal'),self.now+timedelta(minutes=5))
+        self.h.command(dict(cmd,command_id='another-old'),self.now+timedelta(minutes=10))
+        self.assertEqual(self.h.snapshot(self.now+timedelta(minutes=10))['mode'],'normal')
+        self.reopen()
+        self.assertEqual(self.h.household_timezone(),'America/Chicago')
 
     def test_reviewed_changes_redelivery_and_genuine_reversion(self):
         def deliver(claim,version=None):

@@ -36,7 +36,7 @@
     {
       "path": "CHANGELOG.md",
       "bytes": 2182,
-      "sha256": "8de4cf68df74d86369ece3432d02bb5822533356f5ddba227082262d79524e29"
+      "sha256": "713d626dafddfc7beeb789b06933d092b8bfbcf1236c06ec3d217efe5cc055f4"
     },
     {
       "path": "CITATION.cff",
@@ -490,8 +490,8 @@
     },
     {
       "path": "components/household/jarvis/household.py",
-      "bytes": 28989,
-      "sha256": "730cb160d6936296abdec638611515d388ca76ac009c22df6fb508cb774cef95"
+      "bytes": 29824,
+      "sha256": "fb8e6c9f01bb2a20c000889f193dc1eacd3c242f0d248abcfb5839823d605d3b"
     },
     {
       "path": "components/household/jarvis/mail_ingest.py",
@@ -745,8 +745,8 @@
     },
     {
       "path": "components/household/tests/test_portfolio_recovery.py",
-      "bytes": 3608,
-      "sha256": "21fe07c3b457f5b1933eff7cac0ca8a01eeba9316354cdb5ac477e449070aada"
+      "bytes": 3868,
+      "sha256": "2bb67159339aac69ae5996969d50ebb284b3efb07448a9bf22cea2d482283b03"
     },
     {
       "path": "components/household/tests/test_release.py",
@@ -760,8 +760,8 @@
     },
     {
       "path": "components/household/web/app.js",
-      "bytes": 17177,
-      "sha256": "43314e32875908178cbd39b7d1b225838fe5f8026d13ee3f4e6f475cb605045d"
+      "bytes": 17545,
+      "sha256": "2be329866968d7562561bcc1f65596ff636b2bb76c51fd0d9be06a7f3d0d8e82"
     },
     {
       "path": "components/household/web/icon.svg",
@@ -830,8 +830,8 @@
     },
     {
       "path": "docs/RECOVERED_HANDOFF.md",
-      "bytes": 3212,
-      "sha256": "3480a294c02a7bc3a92a0ed7f5a67fef271716cef6980f9e4d34849b3c29583b"
+      "bytes": 3258,
+      "sha256": "0cf32bf486250c926b5c4eb7868892ff026e5d7e55afc0678eacc592d912fae7"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
