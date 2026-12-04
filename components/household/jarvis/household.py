@@ -22,6 +22,7 @@ class Household:
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS day_modes(zone TEXT NOT NULL,day TEXT NOT NULL,mode TEXT NOT NULL,decided_at TEXT NOT NULL,PRIMARY KEY(zone,day));
+        CREATE TABLE IF NOT EXISTS cue_schedule(cue_id TEXT PRIMARY KEY,due_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS delivery_outbox(id TEXT PRIMARY KEY,occurrence_id TEXT NOT NULL,created TEXT NOT NULL,expires TEXT NOT NULL,user_revision INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS routines(id TEXT PRIMARY KEY,body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS occurrences(id TEXT PRIMARY KEY,routine_id TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL);
@@ -357,9 +358,11 @@ class Household:
             quiet=(a<=local<z) if a<z else (local>=a or local<z)
             if b['status']!='OPEN' or b['nudges']>=r['max_nudges'] or quiet or now<instant(b['next_nudge']) or now>instant(b['window_end']):
                 return {'display':False,'status':b['status']}
+            due_at=b['next_nudge']
             b['nudges']+=1;b['next_nudge']=iso(now+timedelta(minutes=30));self._put('occurrences',b)
             self._event('LOCAL_CUE',oid,{'delivery':'OFFERED_TO_LOCAL_UI_NOT_DELIVERY_PROOF'},now)
             cue_id=oid+':'+str(b['nudges'])
+            self.db.execute('INSERT OR IGNORE INTO cue_schedule VALUES(?,?)',(cue_id,due_at))
             self.db.execute('INSERT OR IGNORE INTO delivery_outbox VALUES(?,?,?,?,?)',(cue_id,oid,iso(now),b['window_end'],b.get('user_revision',0)))
             return {'display':True,'preview':'Private routine reminder','occurrence_id':oid}
     def measure(self,kind,value,event_id=None,now=None):

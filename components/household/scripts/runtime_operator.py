@@ -10,7 +10,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',required=True,type=Path)
     sub=p.add_subparsers(dest='command',required=True)
     q=sub.add_parser('init');q.add_argument('--home',required=True)
-    for name in ('doctor','run','once','status','pause-network','resume-network','show-login','watchdog'):sub.add_parser(name)
+    for name in ('doctor','run','once','status','pause-network','resume-network','show-login','watchdog','reminder-receipts'):sub.add_parser(name)
     q=sub.add_parser('retention-plan');q.add_argument('--days',type=int,default=90)
     q=sub.add_parser('retention-apply');q.add_argument('--plan',type=Path,required=True);q.add_argument('--confirm',required=True)
     args=p.parse_args()
@@ -33,7 +33,10 @@ def main():
     else:
         s=ServiceStore(Path(c['home'])/'operations')
         try:
-            if args.command in ('status','watchdog'):
+            if args.command=='reminder-receipts':
+                result={'recent':s.recent_notification_receipts(),'limit':25,
+                        'basis':'Times when this host received evidence. A missing phase is unknown.'}
+            elif args.command in ('status','watchdog'):
                 result=s.overview([x['id'] for x in c['sources'] if x['enabled']],max_age=c['mail_poll_seconds']*2,heartbeat_max_age=c['worker_seconds']*3+30)
                 if args.command=='watchdog':
                     # Only a status code/output. A separately configured observer must act on it.

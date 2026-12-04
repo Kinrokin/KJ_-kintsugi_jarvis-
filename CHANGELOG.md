@@ -1,5 +1,19 @@
 # Changelog
 
+## Portfolio edition 1.2 — 2026-12-04
+
+The household service retains separate scheduled, dispatched, provider and browser evidence. Retried reports keep their first timestamp. Earlier records retain their available summary and unknown phases. The desktop browser exercise covers the public worker and HTTP receipt path using fictional reminders. See [the operator guide](docs/REMINDER_RECEIPTS.md).
+
+| Component file | Previous SHA-256 | New SHA-256 |
+|---|---|---|
+| `components/household/jarvis/household.py` | `fb8e6c9f01bb2a20c000889f193dc1eacd3c242f0d248abcfb5839823d605d3b` | `34e6fa8d4c3d7e7657cb01f8d704510b9d7937ac16853854db6751d35bf9dfdd` |
+| `components/household/jarvis/notifications.py` | `5d68f85df2a5803d7993e17a317d93eaee80dd39bd0dd6f848ad429d1d9fb559` | `a7fac1e7b1a4d54643f06554d7b82d3e9a6e4ed682e7bb1b9f58405f80a596c5` |
+| `components/household/jarvis/runtime.py` | `5314f400551bcccb2d035b4c73081050cd2395f6acfbe3de9d695051574735b5` | `472f0fa94076dba1de6909ffb6b5c6962c439899871a80fa784da5e0ac9e30c2` |
+| `components/household/jarvis/service_store.py` | `170d7829193855c4db6372342c4091492fd7fdaa1e947194b870bf2049e03db5` | `f4f9e424f83c30e1a7d62fe8c9e11089200c74b3b17e546c00e19feba3a86da0` |
+| `components/household/scripts/check_push_worker.js` | `3ab6f283b3297db0daa90fffaeed65c17f168e4f52558d86506d7a4e67fbbf8a` | `d66668b30f6d57393ef852331e6c7a1e970b64dd90d8115252a145048d75c459` |
+| `components/household/scripts/runtime_operator.py` | `14c5fef161bbeb5f55cc7274db676c3dfdd1e4c23e673ed37b97d085feff5914` | `6123bdf9d07e52d5e495d327c001d726f7f84d8d1f89120bc75a7c838fd0e1f2` |
+| `components/household/web/sw.js` | `51fdc1741f06c5f9cd5e8692c4a6a483fb05f8e70a1c931028c602f5c345ba67` | `214c3c0e9fab94f78789680efe1c1bd76b91fd9f0ad3138ae28da3f74ab9223b` |
+
 ## Portfolio edition 1.1 — 2026-12-04
 
 The household calendar now governs daily pace through display, queued commands and completion. Source revisions support duplicate delivery and a genuine later return to previously seen text. The household UI exposes the remaining routines and captures, and its service worker opens a fresh shell cache. A joined synthetic handoff and a mobile-size browser walkthrough are available in [the recovery case](docs/RECOVERED_HANDOFF.md). September's archived reference receipts retain their original scope.

@@ -16,6 +16,8 @@ burden without turning a language model's confidence into authority.
 > operator-reported Google Workspace calibration. Not a production service,
 > unattended banking agent, certified safety system, or globally enforced broker.
 
+[Inspect a reminder’s due time, provider response and browser reports](docs/REMINDER_RECEIPTS.md).
+
 ## Why this exists
 
 A household assistant can successfully create a task and still fail the person:

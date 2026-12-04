@@ -20,10 +20,15 @@ async function report(p,phase){
 self.addEventListener('push',event=>event.waitUntil((async()=>{
   let p;try{p=event.data.json();}catch(e){return;}
   if(!validPush(p)||Date.parse(p.expires)<Date.now())return;
-  await self.registration.showNotification('JARVIS — private reminder',{
+  try {
+    await self.registration.showNotification('JARVIS — private reminder',{
     body:'Open your private household view when it is safe to do so.',
-    tag:p.id,renotify:false,data:p,icon:'/icon.svg'
-  });
+      tag:p.id,renotify:false,data:{version:p.version,id:p.id,ack_token:p.ack_token,expires:p.expires},icon:'/icon.svg'
+    });
+  } catch (error) {
+    await report(p,'display_failed');
+    return;
+  }
   await report(p,'displayed'); // Client report of showNotification resolving, not proof a human saw it.
 })()));
 self.addEventListener('notificationclick',event=>{
