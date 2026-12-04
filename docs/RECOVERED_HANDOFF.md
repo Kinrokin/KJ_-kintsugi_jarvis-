@@ -6,6 +6,7 @@ Run from a checkout with Python 3.10 or later and IANA time-zone data.
 
 ```sh
 python tools/household_handoff.py
+python tools/check_household_handoff.py
 ```
 
 | Interruption | Result after reopening the stores |
@@ -13,7 +14,7 @@ python tools/household_handoff.py
 | The consumer stops before the local write | The next delivery stages one candidate and acknowledges it once. |
 | The consumer stops after the local write and before acknowledgment | The next delivery reuses the staged candidate. One receipt and one acknowledgment remain. |
 
-The demo reads the delivered source and simulates a reviewer explicitly selecting it as a household candidate. The bridge has no production writer into household state. Acceptance opens the obligation. Reopening the household after logging the transport report still shows it open. A user report completes it and a deliberate undo reopens it. All input, credentials, and states are synthetic. Zero provider writes occur.
+The demo reads the delivered source and simulates a reviewer explicitly selecting it as a household candidate. The bridge has no production writer into household state. Acceptance opens the obligation. Reopening the household after logging the transport report still shows it open. A user report completes it and a deliberate undo reopens it. All input, credentials, and states are synthetic. The single-process fixture blocks network socket connections and sends. The receipt reports the observed attempt count. The second command checks both interruption positions and rejects a swapped interruption, an acknowledgment missing from the gateway, and a prematurely closed household obligation, in normal and optimized Python.
 
 ## Day mode and older work
 
