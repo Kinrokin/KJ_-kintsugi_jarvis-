@@ -1,10 +1,13 @@
 import copy,hashlib,json,random,tempfile,unittest,uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 from pathlib import Path
 from jarvis.common import *
 from jarvis.operations import *
 from jarvis.finance import affordability,classify_inflows,schedule_plan,GuardError
 from jarvis.household import Household
+from jarvis.operations_api import post
 NOW=instant('2026-09-24T13:00:00Z')
 
 def forecast():return {'as_of':'2026-09-24T08:00:00-05:00','balance_source':'source_reported','coverage_complete':True,'obligations_complete':True,'currency':'USD','cash_cents':100000,'protected_floor_cents':20000,'horizon_start':'2026-09-24','horizon_end':'2026-10-01','events':[{'id':'rent','date':'2026-09-25','amount_cents':-30000,'status':'verified_scheduled','already_in_cash':False,'source_ref':'synthetic'}],'purchase':{'date':'2026-09-24','amount_cents':10000}}
@@ -63,6 +66,59 @@ class OperationsTests(unittest.TestCase):
             h=Household(t);h.command({'command_id':'c','op':'capture','text':'Test'},NOW)
             for i in range(2):h.command({'command_id':str(i),'op':'make_task','object_id':'c'},NOW)
             self.assertEqual(len(h.snapshot()['obligations']),1);h.close()
+
+    def test_measurement_replay_preserves_historical_row_and_conflict_is_visible(self):
+        with tempfile.TemporaryDirectory() as root:
+            config = {'home': root}
+            household_root = Path(root) / 'household'
+            stored = '{"id":"sample","kind":"missed_obligation","value":0,"at":"2026-09-10T12:00:00Z","basis":"user_recorded"}'
+            original = Household(household_root)
+            try:
+                original.db.execute('INSERT INTO measurements VALUES(?,?)', ('sample', stored))
+            finally:
+                original.close()
+            same = {'event_id': 'sample', 'kind': 'missed_obligation', 'value': 0}
+            self.assertEqual(post(config, '/api/measure', same)['status'], 'USER_RECORDED_NOT_INDEPENDENTLY_VERIFIED')
+            for changed in ({'value': 2}, {'kind': 'unnecessary_alert'}):
+                with self.subTest(changed=changed), self.assertRaises(Conflict):
+                    post(config, '/api/measure', same | changed)
+            for invalid in (None, '', '   ', 0):
+                with self.subTest(invalid=invalid), self.assertRaises(Refused):
+                    post(config, '/api/measure', same | {'event_id': invalid})
+            reopened = Household(household_root)
+            try:
+                rows = reopened.db.execute('SELECT body FROM measurements').fetchall()
+                self.assertEqual([r['body'] for r in rows], [stored])
+                reopened.measure('review_seconds', 20)
+                self.assertEqual(len(reopened.snapshot()['measurements']), 2)
+            finally:
+                reopened.close()
+
+    def test_concurrent_measurement_claims_one_original_value(self):
+        with tempfile.TemporaryDirectory() as root:
+            household_root = Path(root) / 'household'
+            Household(household_root).close()
+            start = Barrier(2)
+            def submit(value):
+                instance = Household(household_root)
+                try:
+                    start.wait(timeout=5)
+                    try:
+                        instance.measure('review_seconds', value, 'sample')
+                    except Conflict:
+                        return None
+                    return value
+                finally:
+                    instance.close()
+            with ThreadPoolExecutor(max_workers=2) as runner:
+                accepted = [v for v in runner.map(submit, [5, 30]) if v is not None]
+            self.assertEqual(len(accepted), 1)
+            reopened = Household(household_root)
+            try:
+                self.assertEqual([r['value'] for r in reopened.snapshot()['measurements']], accepted)
+            finally:
+                reopened.close()
+
 
 class FinanceTests(unittest.TestCase):
     def test_cash_forecast_positive(self):self.assertEqual(affordability(forecast(),now=NOW)['verdict'],'CASH_COVERED_WITHIN_VERIFIED_HORIZON')

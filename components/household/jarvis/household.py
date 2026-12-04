@@ -368,9 +368,17 @@ class Household:
     def measure(self,kind,value,event_id=None,now=None):
         now=now or now_utc()
         if kind not in {'review_seconds','maintenance_seconds','unnecessary_alert','missed_obligation','false_denial','verified_savings_cents','operating_cost_cents'}:raise Refused('Unknown metric')
-        integer(value,'value',0);event_id=event_id or str(uuid.uuid4())
-        b={'id':event_id,'kind':kind,'value':value,'at':iso(now),'basis':'user_recorded'}
-        with transaction(self.db):self.db.execute('INSERT OR IGNORE INTO measurements VALUES(?,?)',(event_id,canonical(b)))
+        integer(value, 'value', 0)
+        event_id = str(uuid.uuid4()) if event_id is None else text(event_id, 'measurement ID', 16384)
+        with transaction(self.db):
+            row = self.db.execute('SELECT body FROM measurements WHERE id=?', (event_id,)).fetchone()
+            if row:
+                previous = json.loads(row['body'])
+                if previous['kind'] != kind or previous['value'] != value:
+                    raise Conflict('Measurement ID already records a different kind or value')
+                return
+            record = {'id': event_id, 'kind': kind, 'value': value, 'at': iso(now), 'basis': 'user_recorded'}
+            self.db.execute('INSERT INTO measurements VALUES(?,?)', (event_id, canonical(record)))
     def snapshot(self,now=None):
         now=now or now_utc()
         result={t:[dict(json.loads(r['body']),**({'revision':r['revision']} if 'revision' in r.keys() else {})) for r in self.db.execute(f'SELECT * FROM {t}')] for t in ('occurrences','obligations','captures','actions','measurements')}

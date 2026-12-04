@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Household follow-up diary · Kintsugi JARVIS</title>
+<style>
+:root{font:100%/1.5 system-ui,sans-serif;color:#18343b;background:#f6f5ef}*{box-sizing:border-box}body{margin:0}main{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,3rem)}header{border-top:5px solid #99702b;padding:1rem 0}h1,h2{font-family:Georgia,serif;line-height:1.12}h1{font-size:clamp(2.2rem,5vw,3.7rem);margin:.4rem 0}h2{font-size:1.7rem;margin:0 0 .8rem}h3{margin:1rem 0 .4rem}p{max-width:76ch}section,details{background:#fff;border:1px solid #ccd2cd;border-radius:.55rem;margin:1rem 0;padding:clamp(1rem,3vw,1.6rem)}summary,label{font-weight:600}summary{cursor:pointer}fieldset{border:1px solid #c3cec9;border-radius:.3rem;margin:1rem 0;padding:1rem}legend{font-weight:680}label{display:block}label small{font-weight:400;display:block}input,select,button{font:inherit;max-width:100%}input,select{padding:.45rem;border:1px solid #81938a;border-radius:.25rem;background:white;color:inherit}input[type=number]{width:7rem}input[type=checkbox]{width:1.1rem;height:1.1rem}button,.fileLabel{background:#1c5251;color:white;border:1px solid #1c5251;border-radius:.3rem;padding:.55rem .9rem;cursor:pointer;display:inline-block;margin:.3rem .4rem .3rem 0;font-weight:600}.secondary{background:white;color:#1c5251}button:disabled{opacity:.55;cursor:default}input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #b2691f;outline-offset:2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem}.grid label input,.grid label select{display:block;margin-top:.2rem}.muted{color:#465954}.checkbox{font-weight:450;margin:1rem 0}.notice{color:#4d411f;background:#fff9da;border-inline-start:4px solid #9b731f;min-height:0;padding:.4rem .7rem}.notice:empty{display:none}.metric{margin:.2rem 0}.range{font-size:.95rem}.fileLabel{background:white;color:#1c5251}#importFile{display:block}.subtle{border:none;background:transparent;padding:0}#summary section{margin:.3rem 0}output{display:block}button.danger{color:#823316;border-color:#9a5a43;background:white}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><h1>Household follow-up diary</h1><p>How many ordinary follow-ups were due, how many were missed, and how much work did the reminders take? Compare your usual routine with a period of using JARVIS.</p></header>
+<noscript><p>Enable JavaScript in this local page to use the diary.</p></noscript>
+<p id="status" class="notice" role="status" aria-live="polite">Opening the diary…</p>
+<section id="setup" hidden><h2>Start a private observation</h2>
+<p>The first 15 full days record your usual approach. During the next 15, use JARVIS where it fits. Keep your existing reminders available throughout and record which routine you actually used. You can stop at any time.</p>
+<p>This page stores daily counts in this browser. It never reads a calendar, sends a reminder or uploads an answer. Dates, counts and optional minutes are enough. Private or cleared browser storage can disappear. Download a backup regularly.</p>
+<form id="enrollForm"><div class="grid">
+<label for="role">Your relationship to this project<select id="role" required><option value="">Choose one</option><option value="independent">Independent operator</option><option value="owner">Project owner</option><option value="contributor">Project contributor</option></select></label>
+<label for="source">Usual source for counting everything due<select id="source" required><option value="">Choose before starting</option><option value="calendar">Calendar</option><option value="list">Household task list</option><option value="calendar_list">Calendar and household task list together</option></select></label>
+</div><label class="checkbox"><input id="consent" type="checkbox" required> I choose to record my own observations, including days when I notice no reminders.</label>
+<button type="submit" id="enroll">Start with the next full day</button></form>
+<p id="startPreview" class="muted"></p>
+<label for="importFile">Or restore a diary backup into this empty browser</label><input id="importFile" type="file" accept=".json,application/json">
+</section>
+<section id="daily" hidden><h2>Record one finished day</h2>
+<form id="dayForm"><div class="grid"><label for="day">Day to review<input id="day" type="date" required></label>
+<label for="use">Routine actually used<select id="use" required><option value="">Choose one</option><option value="usual">Usual tools without JARVIS</option><option value="jarvis">JARVIS</option><option value="mixed">Mixed or changed routine</option><option value="unknown">Unsure</option></select></label></div>
+<p id="dayHint" class="muted"></p>
+<fieldset><legend>Count every eligible follow-up</legend><p id="sourceRule"></p><p>Count each distinct ordinary, noncritical household follow-up once at its agreed deadline. Include items with no reminder. A snooze, duplicate cue, or late completion belongs to the original due item. A genuinely agreed change of deadline before it was due moves the item to the new day. Exclude items cancelled beforehand.</p>
+<label for="due">Number due<input id="due" type="number" min="0" max="10000" step="1" required></label>
+<p>Enter confirmed counts below. Empty boxes add zero confirmed cases. Any due item left unclassified in a group is reported as unknown for that group.</p>
+</fieldset>
+<fieldset><legend>Outcome by the agreed deadline</legend><div class="grid">
+<label for="onTime">Completed on time<input id="onTime" type="number" min="0" max="10000"></label>
+<label for="missed">Confirmed missed<input id="missed" type="number" min="0" max="10000"><small>Includes work completed late.</small></label></div></fieldset>
+<fieldset><legend>Reminders personally noticed before the deadline</legend><div class="grid">
+<label for="oneCue">Exactly one cue<input id="oneCue" type="number" min="0" max="10000"></label>
+<label for="repeatCue">Two or more cues<input id="repeatCue" type="number" min="0" max="10000"></label>
+<label for="noCue">Confirmed no cue noticed<input id="noCue" type="number" min="0" max="10000"></label></div><p>Count follow-ups here. A provider receipt alone leaves what you noticed unknown.</p></fieldset>
+<fieldset><legend>Manual correction or rescue</legend><div class="grid">
+<label for="corrected">Needed a manual fix<input id="corrected" type="number" min="0" max="10000"><small>Count each corrected follow-up once.</small></label>
+<label for="noCorrection">Confirmed no fix needed<input id="noCorrection" type="number" min="0" max="10000"></label></div></fieldset>
+<fieldset><legend>Burden across the whole day</legend><p>Optional. Enter zero only if you observed none. Count unwanted interruptions even on days with no due follow-ups.</p><div class="grid">
+<label for="interruptions">Unnecessary interruptions<input id="interruptions" type="number" min="0" max="10000"></label>
+<label for="reviewMinutes">Minutes spent reviewing<input id="reviewMinutes" type="number" min="0" max="1440"></label>
+<label for="maintenanceMinutes">Minutes maintaining reminders<input id="maintenanceMinutes" type="number" min="0" max="1440"></label></div></fieldset>
+<label class="checkbox"><input id="reconciled" type="checkbox" required> I checked the source chosen at enrollment for all items due on this day, including any that generated no reminder.</label><button type="submit" id="saveDay">Save this day</button>
+</form></section>
+<section id="results" hidden><h2>Observation so far</h2><div id="summary" aria-live="polite"></div>
+<button id="backup" class="secondary">Download private backup</button><button id="exportSummary">Download aggregate report</button>
+<p class="muted">The report includes the observation dates, your relationship to the project, the counting method, phase totals, missing days, and your end decision. You choose whether to share it. A backup also includes daily entries and their revision times.</p></section>
+<details id="endPanel" hidden><summary>End or stop the observation</summary><p>Choose whether you would continue using JARVIS for these follow-ups. Closing freezes the diary. Days that passed without a review stay visible as gaps.</p>
+<label for="decision">Your own choice<select id="decision"><option value="">Choose one</option><option value="continue">I would continue</option><option value="stop">I would stop</option><option value="unsure">Undecided</option></select></label><button id="closeTrial" class="secondary">Close this diary</button></details>
+<section id="followUpPanel" hidden><h2>Did you actually keep using JARVIS?</h2>
+<p id="followUpDates"></p><p>Participation is optional. Nothing sends a reminder. Report actual use for ordinary follow-ups during the seven complete days after closing. Keep the original end choice even if you changed your mind.</p>
+<form id="returnForm"><div class="grid"><label for="usedDays">Days you used JARVIS<input id="usedDays" type="number" min="0" max="7" step="1" required></label>
+<label for="nonuseDays">Days you confirmed no use<input id="nonuseDays" type="number" min="0" max="7" step="1" required></label>
+<label for="prompting">What prompted the use?<select id="prompting" required><option value="">Choose one</option><option value="self">I initiated every use myself</option><option value="prompted">Another person or study request prompted each use</option><option value="mixed">Some uses were self-initiated and some prompted</option><option value="unknown">Unsure what prompted use</option><option value="none">No confirmed use</option></select></label></div>
+<p>Days left over are unknown. For example, zero days used and seven days of confirmed non-use means you stopped using it throughout that week. Zero in both boxes leaves all seven days unknown.</p><button id="saveFollowUp" type="submit">Save post-trial observation</button></form></section>
+<details id="erasePanel" hidden><summary>Remove this device’s diary</summary><p>Download a backup first if you want to keep it.</p><button id="deleteDiary" class="danger">Delete the local diary</button></details>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const dayMS = 86400000, period = 15;
+const actions = ['usual','jarvis','mixed','unknown'];
+const roles = ['independent','owner','contributor'];
+const sources = {calendar:'your calendar',list:'your household task list',calendar_list:'your calendar and household task list together'};
+const classified = ['onTime','missed','oneCue','repeatCue','noCue','corrected','noCorrection'];
+const optional = ['interruptions','reviewMinutes','maintenanceMinutes'];
+const numeric = ['due',...classified,...optional];
+const labels = {usual:'without JARVIS',jarvis:'JARVIS',mixed:'mixed',unknown:'unsure'};
+let db, trial = null, busy = false, renderedDay = null;
+const isoDay = n => new Date(n * dayMS).toISOString().slice(0,10);
+function dayNumber(s) {
+ if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) throw Error('Invalid date.');
+ const n = Date.parse(s+'T00:00:00Z') / dayMS;
+ if (!Number.isInteger(n) || isoDay(n)!==s) throw Error('Invalid calendar day.');
+ return n;
+}
+function localDay(zone, instant=new Date()) {
+ const parts = new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(instant);
+ const pick = key => parts.find(x => x.type===key).value;
+ return [pick('year'),pick('month'),pick('day')].join('-');
+}
+function exactKeys(obj, keys) {
+ if (!obj || typeof obj!=='object' || Array.isArray(obj) || Object.keys(obj).length!==keys.length || keys.some(k=>!Object.hasOwn(obj,k))) throw Error('Unexpected backup fields.');
+}
+function integer(n, max) {return Number.isInteger(n) && n>=0 && n<=max;}
+function checkInstant(s) {
+ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)||new Date(s).toISOString()!==s) throw Error('Invalid recorded time.');
+}
+function checkCounts(row) {
+ if(!actions.includes(row.use)) throw Error('Select the routine actually used.');
+ for(const k of numeric) {
+  if(optional.includes(k)&&row[k]===null) continue;
+  if(!integer(row[k],k.endsWith('Minutes')?1440:10000))throw Error('Enter whole, nonnegative counts and minutes.');
+ }
+ if(row.onTime+row.missed>row.due)throw Error('Completed and missed follow-ups exceed the number due.');
+ if(row.oneCue+row.repeatCue+row.noCue>row.due)throw Error('The cue groups exceed the number due.');
+ if(row.corrected+row.noCorrection>row.due)throw Error('The correction groups exceed the number due.');
+}
+function validate(t) {
+ const hasFollowUp=Object.hasOwn(t,'followUp');
+ exactKeys(t,['format','revision','enrolled','zone','start','role','source','entries','closed',...(hasFollowUp?['followUp']:[])]);
+ if(t.format!=='kj-household-observation-1'||!integer(t.revision,1000000)||t.revision<1||!roles.includes(t.role)||!Object.hasOwn(sources,t.source)) throw Error('Unrecognized diary format.');
+ checkInstant(t.enrolled);
+ if(t.enrolled>new Date().toISOString())throw Error('Enrollment is in the future. Check the device clock.');
+ if(typeof t.zone!=='string'||t.zone.length>90)throw Error('Invalid time zone.');
+ const first=dayNumber(t.start),current=dayNumber(localDay(t.zone));
+ if(first!==dayNumber(localDay(t.zone,new Date(t.enrolled)))+1||first>current+1)throw Error('Invalid prospective start date.');
+ if(!t.entries||typeof t.entries!=='object'||Array.isArray(t.entries)||Object.keys(t.entries).length>30)throw Error('Invalid diary entries.');
+ if(t.closed!==null) {
+  exactKeys(t.closed,['at','decision']);checkInstant(t.closed.at);
+  if(!['continue','stop','unsure'].includes(t.closed.decision)||t.closed.at<t.enrolled||t.closed.at>new Date().toISOString())throw Error('Invalid end decision.');
+ }
+ for(const [d,row] of Object.entries(t.entries)){
+  const ix=dayNumber(d)-first; if(ix<0||ix>=30||dayNumber(d)>=current)throw Error('Entry is outside the completed study days.');
+  exactKeys(row,['use',...numeric,'firstSaved','lastSaved','edits']);
+  checkCounts(row);checkInstant(row.firstSaved);checkInstant(row.lastSaved);
+  if(!integer(row.edits,1000000)||row.lastSaved<row.firstSaved||row.lastSaved>new Date().toISOString()||dayNumber(localDay(t.zone,new Date(row.firstSaved)))<=dayNumber(d)||(t.closed&&t.closed.at<row.lastSaved))throw Error('Invalid entry history.');
+ }
+ if(hasFollowUp&&t.followUp!==null){
+  if(!t.closed)throw Error('A post-trial observation requires a closed diary.');
+  const f=t.followUp;exactKeys(f,['at','usedDays','nonuseDays','prompting']);checkInstant(f.at);
+  if(f.at>new Date().toISOString()||dayNumber(localDay(t.zone,new Date(f.at)))<followUpStart(t)+7)throw Error('The post-trial week has not ended.');
+  checkFollowUp(f);
+ }
+ const revisions=1+Object.values(t.entries).reduce((total,row)=>total+1+row.edits,0)+(t.closed?1:0)+(t.followUp?1:0);
+ if(t.revision!==revisions)throw Error('Diary revision count disagrees with the recorded changes.');
+ return t;
+}
+function followUpStart(t){return dayNumber(localDay(t.zone,new Date(t.closed.at)))+1;}
+function checkFollowUp(f){
+ if(!integer(f.usedDays,7)||!integer(f.nonuseDays,7)||f.usedDays+f.nonuseDays>7)throw Error('Known use and non-use must total at most seven days.');
+ if(!(f.usedDays?['self','prompted','mixed','unknown']:['none']).includes(f.prompting))throw Error('Choose the source of any confirmed use, or select no confirmed use.');
+}
+function connect(){
+ return new Promise((resolve,reject)=>{
+  const r=indexedDB.open('kintsugi-private-field-observation-v1',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('diaries');
+  r.onsuccess=()=>resolve(r.result);
+  r.onerror=()=>reject(Error('Private browser storage is unavailable. Open this page in a browser that allows local storage.'));
+ });
+}
+function load(){
+ return new Promise((resolve,reject)=>{
+  const r=db.transaction('diaries').objectStore('diaries').get('current');
+  r.onsuccess=()=>resolve(r.result===undefined?null:r.result);r.onerror=()=>reject(Error('Could not read private storage.'));
+ });
+}
+function commit(next, before) {
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('diaries','readwrite'), store=tx.objectStore('diaries');
+  const r=store.get('current');
+  let conflict=false;
+  r.onsuccess=()=>{
+   // Two independently edited backups can share the enrollment and revision number.
+   // Compare the complete small before-image inside the same write transaction.
+   const stale=before?JSON.stringify(r.result)!==JSON.stringify(before):r.result!==undefined;
+   if(stale){conflict=true;tx.abort();return;}
+   if(next)store.put(next,'current');else store.delete('current');
+  };
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error(conflict?'Another tab changed the diary. Reload before reviewing again.':'Save failed. The prior diary is still in storage.'));
+  tx.onerror=()=>{};
+ });
+}
+function status(s){$('status').textContent=s;}
+async function persist(next,msg){
+ if(busy)return;
+ busy=true;
+ try {
+  if(next)validate(next);
+  await commit(next,trial);trial=next;render();status(msg);
+ }catch(e){status(e.message);}finally{busy=false;}
+}
+function elapsed(t) {
+ const limit=dayNumber(t.closed?localDay(t.zone,new Date(t.closed.at)):localDay(t.zone));
+ return Math.max(0,Math.min(30,limit-dayNumber(t.start)));
+}
+function summarize(t) {
+ const count=elapsed(t),start=dayNumber(t.start);
+ const phases=[0,1].map(index=>{
+  const offset=index*period, dates=Array.from({length:Math.max(0,Math.min(period,count-offset))},(_,i)=>isoDay(start+offset+i));
+  const rows=dates.filter(d=>t.entries[d]).map(d=>t.entries[d]);
+  const sum=k=>rows.reduce((s,r)=>s+(r[k]??0),0);
+  const due=sum('due'),outcomeUnknown=due-sum('onTime')-sum('missed');
+  const missing=dates.filter(d=>!t.entries[d]);
+  return {phase:index?'JARVIS period':'usual-practice period',from:isoDay(start+offset),through:isoDay(start+offset+period-1),elapsedDays:dates.length,reviewedDays:rows.length,unreviewedDays:missing,
+   dueOnReviewedDays:due,completedOnTime:sum('onTime'),confirmedMissed:sum('missed'),unknownOutcome:outcomeUnknown,
+   missedShareBoundsOnReviewedDays:due?[sum('missed')/due,(sum('missed')+outcomeUnknown)/due]:null,
+   cues:{one:sum('oneCue'),repeated:sum('repeatCue'),noneNoticed:sum('noCue'),unknown:due-sum('oneCue')-sum('repeatCue')-sum('noCue')},
+   corrections:{needed:sum('corrected'),noneNeeded:sum('noCorrection'),unknown:due-sum('corrected')-sum('noCorrection')},
+   burden:Object.fromEntries(optional.map(k=>{const observed=rows.filter(r=>r[k]!==null);return[k,{observedDays:observed.length,total:observed.length?sum(k):null}]})),
+   routineDays:Object.fromEntries(actions.map(k=>[k,rows.filter(r=>r.use===k).length])),
+   revisedDays:rows.filter(r=>r.edits>0).length,enteredMoreThanOneDayLater:dates.filter(d=>t.entries[d]&&dayNumber(localDay(t.zone,new Date(t.entries[d].firstSaved)))-dayNumber(d)>1).length};
+ });
+ const result={format:'kj-household-observation-summary-1',method:'Single operator self-report, prospectively assigned periods. Unreviewed days have unknown denominators. Bounds apply only to reviewed days. Differences between periods do not establish causation.',operatorRole:t.role,countingSource:t.source,timeZone:t.zone,
+  status:t.closed?(count===30?'closed after planned period':'stopped early'):'open',endDecision:t.closed?.decision??null,phases};
+ if(Object.hasOwn(t,'followUp')){
+  result.postTrialUse=null;
+  if(t.followUp){
+   const f=t.followUp, start=followUpStart(t);
+   result.postTrialUse={from:isoDay(start),through:isoDay(start+6),reportedOn:localDay(t.zone,new Date(f.at)),usedDays:f.usedDays,confirmedNonuseDays:f.nonuseDays,unknownDays:7-f.usedDays-f.nonuseDays,prompting:f.prompting};
+  }
+ }
+ return result;
+}
+function add(parent,tag,text,css=''){const el=document.createElement(tag);el.textContent=text;if(css)el.className=css;parent.append(el);return el;}
+function renderReport(){
+ const data=summarize(trial),host=$('summary');host.replaceChildren();
+ add(host,'p','One '+(trial.role==='independent'?'self-identified independent operator':'project '+trial.role)+'. Dates use '+trial.zone+'. Decision at close: '+(data.endDecision||'pending')+'.');
+ const grid=document.createElement('div');grid.className='grid';host.append(grid);
+ for(const ph of data.phases){
+  const cell=document.createElement('section');grid.append(cell);add(cell,'h3',ph.phase);add(cell,'p',ph.from+' through '+ph.through,'range');
+  add(cell,'p',ph.reviewedDays+' of '+ph.elapsedDays+' elapsed days reviewed. '+ph.dueOnReviewedDays+' follow-ups due on those days.','metric');
+  add(cell,'p','By deadline: '+ph.completedOnTime+' on time, '+ph.confirmedMissed+' missed, '+ph.unknownOutcome+' unknown.','metric');
+  if(ph.missedShareBoundsOnReviewedDays){const [a,b]=ph.missedShareBoundsOnReviewedDays;add(cell,'p','Missed share on reviewed days: '+(a*100).toFixed(1)+'% to '+(b*100).toFixed(1)+'%.','metric');}
+  add(cell,'p','Cues personally noticed: '+ph.cues.one+' once, '+ph.cues.repeated+' repeatedly, '+ph.cues.noneNoticed+' none, '+ph.cues.unknown+' unknown.','metric');
+  add(cell,'p','Manual fixes: '+ph.corrections.needed+' needed, '+ph.corrections.noneNeeded+' none needed, '+ph.corrections.unknown+' unknown.','metric');
+  for(const [k,label] of [['interruptions','Unnecessary interruptions'],['reviewMinutes','Review minutes'],['maintenanceMinutes','Maintenance minutes']]){const v=ph.burden[k];add(cell,'p',label+': '+(v.total??'unknown')+' ('+v.observedDays+' days reported).','metric');}
+  add(cell,'p','Actual routine by day: '+actions.map(k=>labels[k]+' '+ph.routineDays[k]).join(', ')+'.','metric');
+ }
+ add(host,'p','Unreviewed days have no known count. Cues, manual fixes and completion are separate observations. The two periods may differ in workload, case mix or attention.','muted');
+}
+function loadDay(){
+ const date=$('day').value,row=trial?.entries[date];
+ for(const k of numeric)$(k).value=row?.[k]??'';
+ $('use').value=row?.use??'';$('reconciled').checked=false;
+ $('dayHint').textContent=row?'Previously recorded. Saving a change requires confirmation and counts as a revision.':'Record the previous full day against your usual source.';
+}
+function render(preserveDraft=false){
+ const previousDayFormVisible=!$('daily').hidden;
+ renderedDay=localDay(trial?.zone??Intl.DateTimeFormat().resolvedOptions().timeZone);
+ $('followUpPanel').hidden=!trial?.closed;
+ if(trial?.closed){
+  const start=followUpStart(trial),ready=dayNumber(localDay(trial.zone))>=start+7;
+  $('followUpDates').textContent='Follow-up week: '+isoDay(start)+' through '+isoDay(start+6)+'. A report can be entered starting '+isoDay(start+7)+'.';
+  $('returnForm').hidden=!ready||!!trial.followUp;
+  if(trial.followUp){
+   const f=trial.followUp;
+   $('followUpDates').textContent+=' Reported use: '+f.usedDays+' days used, '+f.nonuseDays+' confirmed non-use, '+(7-f.usedDays-f.nonuseDays)+' unknown. Prompting: '+f.prompting+'.';
+  }else{$('followUpDates').textContent+=' Post-trial use has not been observed.';}
+ }
+ $('setup').hidden=!!trial;$('results').hidden=!trial;$('erasePanel').hidden=!trial;$('endPanel').hidden=!trial||!!trial.closed;
+ $('daily').hidden=!trial||!!trial.closed||elapsed(trial)===0;
+ if(!trial){$('enrollForm').reset();$('startPreview').textContent='If you start now, the first full observation day is '+isoDay(dayNumber(localDay(Intl.DateTimeFormat().resolvedOptions().timeZone))+1)+'.';return;}
+ renderReport();
+ if(!trial.closed&&elapsed(trial)>0){
+  const end=dayNumber(trial.start)+elapsed(trial)-1,prev=$('day').value;
+  $('day').min=trial.start;$('day').max=isoDay(end);
+  $('day').value=prev>=trial.start&&prev<=isoDay(end)?prev:isoDay(end);
+  $('sourceRule').textContent='Reconcile '+sources[trial.source]+' before counting. Use the same source in both periods.';
+  if(!preserveDraft||!previousDayFormVisible||prev!==$('day').value)loadDay();
+ }
+}
+$('enrollForm').onsubmit=async event=>{
+ event.preventDefault();if(!$('consent').checked)return;
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone,now=new Date();
+ await persist({format:'kj-household-observation-1',revision:1,enrolled:now.toISOString(),zone,start:isoDay(dayNumber(localDay(zone,now))+1),role:$('role').value,source:$('source').value,entries:{},closed:null,followUp:null},'Diary started. Return after the first full day. Keep backups on a private device.');
+};
+$('day').onchange=loadDay;
+$('dayForm').onsubmit=async event=>{
+ event.preventDefault();
+ try{
+  if(!trial||trial.closed||!$('reconciled').checked)return;
+  const date=$('day').value,ix=dayNumber(date)-dayNumber(trial.start);
+  if(ix<0||ix>=elapsed(trial))throw Error('Choose a day that has fully ended within the study.');
+  const old=trial.entries[date],now=new Date().toISOString(),row={use:$('use').value};
+  for(const k of numeric){const raw=$(k).value;row[k]=raw===''&&optional.includes(k)?null:Number(raw);}
+  checkCounts(row);
+  const same=old&&['use',...numeric].every(k=>row[k]===old[k]);
+  if(same){status('This day already has the same counts.');return;}
+  if(old&&!confirm('Replace this day’s counts and record a revision?'))return;
+  Object.assign(row,{firstSaved:old?.firstSaved??now,lastSaved:now,edits:old?old.edits+1:0});
+  const next=structuredClone(trial);next.entries[date]=row;next.revision++;await persist(next,'Saved '+date+'.');
+ }catch(e){status(e.message);}
+};
+$('closeTrial').onclick=async()=>{
+ if(!trial||trial.closed||busy)return;
+ const choice=$('decision').value;if(!choice){status('Choose whether you would continue, stop or are unsure.');return;}
+ if(!confirm('Freeze this diary with your selected choice? Elapsed days without a review stay unknown.'))return;
+ const next=structuredClone(trial);next.closed={at:new Date().toISOString(),decision:choice};next.revision++;await persist(next,'Diary closed. You can download your report or backup.');
+};
+$('returnForm').onsubmit=async event=>{
+ event.preventDefault();
+ try{
+  if(!trial?.closed||trial.followUp||busy)return;
+  if(dayNumber(localDay(trial.zone))<followUpStart(trial)+7)throw Error('The post-trial week has not ended.');
+  const f={at:new Date().toISOString(),usedDays:Number($('usedDays').value),nonuseDays:Number($('nonuseDays').value),prompting:$('prompting').value};
+  checkFollowUp(f);
+  if(!confirm('Save this seven-day observation? The original close decision stays as recorded.'))return;
+  const next=structuredClone(trial);next.followUp=f;next.revision++;
+  await persist(next,'Post-trial observation saved.');
+ }catch(e){status(e.message);}
+};
+function download(obj,name){const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+$('backup').onclick=()=>{if(trial)download(trial,'jarvis-follow-up-backup.json');};
+$('exportSummary').onclick=()=>{if(trial)download(summarize(trial),'jarvis-follow-up-report.json');};
+$('deleteDiary').onclick=async()=>{if(trial&&confirm('Permanently remove the diary from this browser? Saved backup files remain wherever you downloaded them.'))await persist(null,'Local diary removed.');};
+$('importFile').onchange=async event=>{
+ try{
+  if(trial)throw Error('Restore only into an empty diary.');
+  const file=event.target.files[0];if(!file)return;if(file.size>131072)throw Error('This file is too large for a diary backup.');
+  const candidate=validate(JSON.parse(await file.text()));
+  await persist(candidate,'Backup restored. Check the dates and observation counts.');
+ }catch(e){status('Backup could not be restored. '+e.message);}
+ finally{event.target.value='';}
+};
+function refreshCalendarDay(){
+ if(trial&&renderedDay!==localDay(trial.zone))render(true);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendarDay();});
+window.addEventListener('pageshow',refreshCalendarDay);
+setInterval(refreshCalendarDay,60000);
+(async()=>{try{db=await connect();trial=await load();if(trial)validate(trial);render();status('');}catch(e){status('Could not open this diary. '+e.message);}})();
+</script></body></html>

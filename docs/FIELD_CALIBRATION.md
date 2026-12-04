@@ -24,3 +24,5 @@ These are redacted, operator-reported development observations, not replayable p
 | FIELD-018 | Sustained value trial | NOT_RUN | No claimed dollars saved or quantified productivity gain. |
 
 Detailed summaries: [calibration.json](../evidence/field/calibration.json). The notification incident remains open; a successful object write does not certify attention delivery.
+
+[Open the optional follow-up diary](https://kinrokin.github.io/Kinrokin/field-observation/) to begin a new prospective observation. Its [method and evidence limits](FOLLOW_UP_DIARY.md) explain how a participant can report a result for FIELD-018. Building and testing the diary supplies no participant outcome.
