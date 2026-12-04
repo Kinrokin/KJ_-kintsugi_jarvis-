@@ -1,6 +1,6 @@
 'use strict';
 // Cache static application bytes only; never fetch/cache APIs or source emails.
-const CACHE='kintsugi-shell-3.2.0';
+const CACHE='kintsugi-shell-3.2.0-portfolio2';
 const SHELL=['/','/app.js','/operations.js','/style.css','/manifest.webmanifest','/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

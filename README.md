@@ -6,11 +6,11 @@ A governed household-agent research prototype that separates **obligations,
 software actions, and evidence of completion**. Built to reduce administrative
 burden without turning a language model's confidence into authority.
 
-**Robert King · AI-assisted systems design · Public research/portfolio edition 1.0**
+**Robert King · AI-assisted systems design · Public research/portfolio edition 1.1**
 
 [Read the case study](docs/CASE_STUDY.md) · [Reproduce the results](docs/REPRODUCIBILITY.md) ·
 [Inspect the architecture](docs/ARCHITECTURE.md) · [Known limits](docs/LIMITATIONS.md) ·
-[Browse the portfolio page](site/index.html)
+[See one recovered handoff](docs/RECOVERED_HANDOFF.md)
 
 > **Release status:** locally tested reference software, plus separately labeled
 > operator-reported Google Workspace calibration. Not a production service,
@@ -33,7 +33,7 @@ The project developed through three complementary tracks:
 
 ## The engineering result
 
-The public-source verification reruns **311 household tests and 158 bridge tests**.
+The September reference verified **311 household tests and 158 bridge tests**. The December repair adds three household regression tests and a cross-component restart demonstration.
 These are two suites, not 469 independently proven security properties. Generated
 mutation/sequence iterations are reported separately inside their parent tests.
 See the [machine-readable evidence](evidence/reference/README.md) for exact scope,

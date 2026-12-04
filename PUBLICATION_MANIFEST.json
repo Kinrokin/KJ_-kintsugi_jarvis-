@@ -1,6 +1,6 @@
 {
-  "edition": "portfolio-1.0",
-  "date": "2026-09-28",
+  "edition": "portfolio-1.1",
+  "date": "2026-12-04",
   "publisher_authenticated": false,
   "files": [
     {
@@ -35,8 +35,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 626,
-      "sha256": "93bfc2187240970905dca1b1e6cf6cd70625bceaad2213cdf84e47491a9cb565"
+      "bytes": 2182,
+      "sha256": "713d626dafddfc7beeb789b06933d092b8bfbcf1236c06ec3d217efe5cc055f4"
     },
     {
       "path": "CITATION.cff",
@@ -60,8 +60,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5542,
-      "sha256": "f391866d5a51183eefac685bb2ecf3b0444a3972d0f808c61537563ee1dc54d5"
+      "bytes": 5650,
+      "sha256": "b0a92d155eb67ce2971345f7d423d31b5e2a813b527b4df8a9207d638624a5f6"
     },
     {
       "path": "SECURITY.md",
@@ -475,8 +475,8 @@
     },
     {
       "path": "components/household/jarvis/cli.py",
-      "bytes": 5681,
-      "sha256": "72589b41ddaa1b1728d45ca3bbefb10899568250eb220ce4755039f6445ef8a1"
+      "bytes": 6000,
+      "sha256": "5781dee4b563f0aae218517e9eb7a30c2316f35f42a8751f9e238eba52d916dc"
     },
     {
       "path": "components/household/jarvis/common.py",
@@ -490,8 +490,8 @@
     },
     {
       "path": "components/household/jarvis/household.py",
-      "bytes": 26948,
-      "sha256": "bb02e1d1bfdb1966e1cfdb687c8e2b8f3c3500e523d2d4f112d3f898aaf1cf0f"
+      "bytes": 29824,
+      "sha256": "fb8e6c9f01bb2a20c000889f193dc1eacd3c242f0d248abcfb5839823d605d3b"
     },
     {
       "path": "components/household/jarvis/mail_ingest.py",
@@ -744,6 +744,11 @@
       "sha256": "3614646a3a19bd3b25a3ef52330016424c8f63c285756a47dc5bcfc71f97fbb3"
     },
     {
+      "path": "components/household/tests/test_portfolio_recovery.py",
+      "bytes": 3868,
+      "sha256": "2bb67159339aac69ae5996969d50ebb284b3efb07448a9bf22cea2d482283b03"
+    },
+    {
       "path": "components/household/tests/test_release.py",
       "bytes": 1748,
       "sha256": "452ab5fe77b0fd3f4a689fc14c553ce9df8418b0e22322f5cdfa00f73d3ca329"
@@ -755,8 +760,8 @@
     },
     {
       "path": "components/household/web/app.js",
-      "bytes": 16125,
-      "sha256": "b0cf15d232693911ba921f7f4e8edb5e704b1467319564c4f3bb48a9e5141b86"
+      "bytes": 17545,
+      "sha256": "2be329866968d7562561bcc1f65596ff636b2bb76c51fd0d9be06a7f3d0d8e82"
     },
     {
       "path": "components/household/web/icon.svg",
@@ -765,8 +770,8 @@
     },
     {
       "path": "components/household/web/index.html",
-      "bytes": 4272,
-      "sha256": "52f2241ec7a4723ac2aded43dbac8f734e5f51f0ef50f30ef138143f2d4d426b"
+      "bytes": 4481,
+      "sha256": "97e37229cb70a61d760dc5073b2afd4690e146358c343096946f5d69df0d6bac"
     },
     {
       "path": "components/household/web/manifest.webmanifest",
@@ -785,8 +790,8 @@
     },
     {
       "path": "components/household/web/sw.js",
-      "bytes": 2365,
-      "sha256": "7316e99e5070b5de588372912d399d9800bd62660187048311d9dca68aea7a3f"
+      "bytes": 2376,
+      "sha256": "51fdc1741f06c5f9cd5e8692c4a6a483fb05f8e70a1c931028c602f5c345ba67"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -822,6 +827,11 @@
       "path": "docs/PUBLICATION_OPERATIONS.md",
       "bytes": 1152,
       "sha256": "98105fa6f39bbb88f4adf2865fa4315181635de76e69147e63db0a6232d14d62"
+    },
+    {
+      "path": "docs/RECOVERED_HANDOFF.md",
+      "bytes": 3258,
+      "sha256": "0cf32bf486250c926b5c4eb7868892ff026e5d7e55afc0678eacc592d912fae7"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -864,11 +874,6 @@
       "sha256": "c5fcb4114b4a96916551ceaa304a1d17e299ccf7425f22b550e621bb5938dca9"
     },
     {
-      "path": "evidence/reference/bridge/results.json",
-      "bytes": 23502,
-      "sha256": "bd4322206c2101d946a2a4a63a12af9e099abb97d3b2c38ef449ceb3995821ec"
-    },
-    {
       "path": "evidence/reference/bridge-demo.log",
       "bytes": 792,
       "sha256": "e90bfa24688ceac21da2e3ab8b119f488007e4f8f2c48655bd5d456c43b417ad"
@@ -877,6 +882,26 @@
       "path": "evidence/reference/bridge-tests.log",
       "bytes": 17407,
       "sha256": "ee33ba0bb9e11421bce643bbcf1280684cbc76e605e7172b5c49508ab1bc26b7"
+    },
+    {
+      "path": "evidence/reference/bridge/results.json",
+      "bytes": 23502,
+      "sha256": "bd4322206c2101d946a2a4a63a12af9e099abb97d3b2c38ef449ceb3995821ec"
+    },
+    {
+      "path": "evidence/reference/household-cli.log",
+      "bytes": 1072,
+      "sha256": "688786358fe44ebd26030e7b7236cfd3466023af8ea43a672fc56a829f1be1ff"
+    },
+    {
+      "path": "evidence/reference/household-tests.log",
+      "bytes": 376,
+      "sha256": "53c348a109f3409ed945610aedbdd56c98ab983638290e5daca645fff499cbb3"
+    },
+    {
+      "path": "evidence/reference/household-workflows.log",
+      "bytes": 333,
+      "sha256": "cbb8c32427b26308ef817d7f4045f45efe775d60b3cb2744a1b9abbb3f912ae2"
     },
     {
       "path": "evidence/reference/household/CLI_RESULTS.json",
@@ -895,21 +920,6 @@
     },
     {
       "path": "evidence/reference/household/WORKFLOW_RESULTS.json",
-      "bytes": 333,
-      "sha256": "cbb8c32427b26308ef817d7f4045f45efe775d60b3cb2744a1b9abbb3f912ae2"
-    },
-    {
-      "path": "evidence/reference/household-cli.log",
-      "bytes": 1072,
-      "sha256": "688786358fe44ebd26030e7b7236cfd3466023af8ea43a672fc56a829f1be1ff"
-    },
-    {
-      "path": "evidence/reference/household-tests.log",
-      "bytes": 376,
-      "sha256": "53c348a109f3409ed945610aedbdd56c98ab983638290e5daca645fff499cbb3"
-    },
-    {
-      "path": "evidence/reference/household-workflows.log",
       "bytes": 333,
       "sha256": "cbb8c32427b26308ef817d7f4045f45efe775d60b3cb2744a1b9abbb3f912ae2"
     },
@@ -964,6 +974,11 @@
       "sha256": "0894913dc3d76fe7c1cad401758413a87a269bf2cf01a5136ec0b4da6ca95947"
     },
     {
+      "path": "tools/browser_acceptance.py",
+      "bytes": 4070,
+      "sha256": "559a5075759be6e0ddac8adfbba291c441034311b60810ad44e371d26e04f0ce"
+    },
+    {
       "path": "tools/check_publication.py",
       "bytes": 2609,
       "sha256": "8a0c15376b226420163159026e2e7f5f16e1f2ba722a144aadced459e722a71f"
@@ -974,14 +989,19 @@
       "sha256": "cda1c3115d328b45c9e19b91518b1175100d403a5656eff8cd4aa6c804ddbe7f"
     },
     {
+      "path": "tools/household_handoff.py",
+      "bytes": 4191,
+      "sha256": "c30896478e14269ca8b7d9dce3b84eef6b9b205d0b199e4968ee571f9ec11470"
+    },
+    {
       "path": "tools/package.py",
       "bytes": 1463,
-      "sha256": "9b0eb20eb4397e42d5f8275eef2fbd588d8bc6a6d5a7a901421f3bad36bd24bf"
+      "sha256": "bcf42df4dbef2593e296fa9a72f2f7619c7fa4a40ae144d7ec8e6cf7c0634863"
     },
     {
       "path": "tools/reproduce.py",
-      "bytes": 3648,
-      "sha256": "32845b9fd8102bc8759df564f11306093a926d56942cf719c9df711dca8af4dc"
+      "bytes": 3719,
+      "sha256": "b1b396761f0159219ddecd72777bf2c7ae05322d7880ef42571fde78e8b4c9d8"
     },
     {
       "path": "tools/verify_manifest.py",

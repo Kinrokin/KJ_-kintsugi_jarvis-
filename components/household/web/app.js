@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const CONSENT = 'kj.offlineConsent.v311', SNAPSHOT = 'kj.routineView.v311', OUTBOX = 'kj.outbox';
 let state = null, csrf = '', busy = false, online = false, persist = false, queue = [], storedQueue = false;
+let routineLimit=12, captureLimit=20;
 let editingAvailable=!navigator.locks;
 if(navigator.locks){
   navigator.locks.request('kintsugi-private-outbox-editor',{ifAvailable:true},async lock=>{
@@ -32,7 +33,7 @@ function saveQueue() {
 function saveView() {
   if (!editingAvailable || !persist || !state || !online) return;
   // Cache only the routine view, not tokens, provider receipts, emails or obligations.
-  const view={occurrences:state.occurrences,upcoming:state.upcoming,mode:state.mode,mode_date:state.mode_date,
+  const view={occurrences:state.occurrences,upcoming:state.upcoming,mode:state.mode,mode_date:state.mode_date,mode_selected_at:state.mode_selected_at,
     household_timezone:state.household_timezone,instance_id:state.instance_id,now:state.now,
     runtime_version:state.runtime_version,client_protocol:state.client_protocol,
     obligations:[],open_obligations:[],captures:[],actions:[],measurements:[],cached_view:true};
@@ -52,14 +53,23 @@ function node(tag,text,cls) {const n=document.createElement(tag);if(text!==undef
 function button(text,fn,cls) {const b=node('button',text,cls);b.onclick=fn;return b;}
 function localDay(t,tz) {return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:tz}).format(new Date(t));}
 function when(t,tz=state?.household_timezone||'America/Chicago') {return new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:tz});}
-function queuedMode(day,tz) {
-  const changes=queue.filter(c=>['simplify','normal'].includes(c.op)&&c.client_event&&localDay(c.client_event.occurred_at,tz)===day);
-  return changes.length ? (changes[changes.length-1].op==='simplify'?'minimum':'normal') : null;
+function queuedMode(instant,confirmedAt) {
+  let latest=confirmedAt?Date.parse(confirmedAt):-Infinity,mode=null;
+  for(const change of queue) {
+    if(!['simplify','normal'].includes(change.op)||!change.client_event)continue;
+    const tz=change.timezone||state.household_timezone||'America/Chicago';
+    const tapped=change.client_event.occurred_at,stamp=Date.parse(tapped);
+    if(stamp>=latest&&localDay(instant,tz)===localDay(tapped,tz)){
+      latest=stamp;mode=change.op==='simplify'?'minimum':'normal';
+    }
+  }
+  return mode;
 }
 function variant(r) {
   if(r.status==='DONE')return r.completion_version;
-  const queued=queuedMode(localDay(r.due,r.timezone),r.timezone);
-  return (queued ? (queued==='minimum'?'minimum':'full') : null) || r.display_variant || (state.mode==='minimum'&&localDay(r.due,r.timezone)===state.mode_date?'minimum':'full');
+  const tz=state.household_timezone||'America/Chicago';
+  const day=localDay(r.due,tz),queued=queuedMode(r.due,r.mode_selected_at);
+  return (queued ? (queued==='minimum'?'minimum':'full') : null) || r.display_variant || (state.mode==='minimum'&&day===state.mode_date?'minimum':'full');
 }
 function command(op,args={}) {
   if(!editingAvailable){$('error').textContent='Read-only tab: use the tab that owns the outbox.';return;}
@@ -134,16 +144,32 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();try{await request('/api/log
 $('captureForm').onsubmit=e=>{e.preventDefault();const text=$('capture').value.trim();if(text&&command('capture',{text})){$('capture').value='';}};
 $('simplify').onclick=()=>command('simplify',{timezone:state?.household_timezone||'America/Chicago'});
 $('normal').onclick=()=>command('normal',{timezone:state?.household_timezone||'America/Chicago'});
+function revealMore(listId, limit) {
+  const previous=$(listId).children.length;
+  if(listId==='routines')routineLimit+=limit;else captureLimit+=limit;
+  render();
+  const firstNew=$(listId).children[previous];
+  if(firstNew){firstNew.tabIndex=-1;firstNew.focus();}
+}
+$('moreRoutines').onclick=()=>revealMore('routines',12);
+$('moreCaptures').onclick=()=>revealMore('captures',20);
 function render() {
   if(!state)return;
   const tz=state.household_timezone||'America/Chicago',day=localDay(new Date().toISOString(),tz);
-  const effectiveMode=queuedMode(day,tz)||(state.mode_date===day?state.mode:'normal');
+  const effectiveMode=queuedMode(new Date().toISOString(),state.mode_date===day?state.mode_selected_at:null)||(state.mode_date===day?state.mode:'normal');
   $('mode').textContent=effectiveMode==='minimum'?'Minimum day':'Normal day';
   const routines=$('routines');routines.replaceChildren();
-  const rows=state.occurrences.filter(x=>x.status!=='SUPERSEDED').sort((a,b)=>a.due.localeCompare(b.due)).slice(-12);
+  const rows=state.occurrences.filter(x=>x.status!=='SUPERSEDED').sort((a,b)=>{
+    const rank=r=>r.status==='OPEN'?0:r.status==='UNKNOWN'?1:2;
+    const group=rank(a)-rank(b);
+    if(group)return group;
+    return (rank(a)===0?a.due.localeCompare(b.due):b.due.localeCompare(a.due))||a.id.localeCompare(b.id);
+  });
+  $('moreRoutines').hidden=rows.length<=routineLimit;
+  $('moreRoutines').textContent='Show more routines ('+Math.max(0,rows.length-routineLimit)+' remaining)';
   $('routineCount').textContent=`${state.upcoming.length} open`;
   if(!rows.length)routines.append(node('p','No routines configured. Set your private windows during the local trial.'));
-  for(const r of rows) {
+  for(const r of rows.slice(0,routineLimit)) {
     const c=node('article',undefined,'card'+(r.status==='DONE'?' completed':''));c.dataset.id=r.id;
     c.append(node('div',r.status,'state'),node('h3',r.title),node('p',when(r.due,r.timezone),'small'));
     const list=node('ul',undefined,'steps');for(const step of(variant(r)==='minimum'?r.minimum_steps:r.full_steps))list.append(node('li',step));c.append(list);
@@ -183,7 +209,9 @@ function render() {
   }
   if(!state.obligations.length)os.append(node('p',state.cached_view?'Offline routine-only copy. Other obligations are not available here.':'No obligations recorded. A missing record is not proof that nothing is due.'));
   const cs=$('captures');cs.replaceChildren();
-  for(const x of state.captures.slice().reverse().slice(0,20)) {
+  $('moreCaptures').hidden=state.captures.length<=captureLimit;
+  $('moreCaptures').textContent='Show earlier captures ('+Math.max(0,state.captures.length-captureLimit)+' remaining)';
+  for(const x of state.captures.slice().reverse().slice(0,captureLimit)) {
     const c=node('article',undefined,'card');c.append(node('div','PRIVATE CAPTURE','state'),node('p',x.text));
     if(x.status==='INBOX')c.append(button('Use as my next action',()=>command('make_task',{object_id:x.id}),'secondary'));else c.append(node('p','Moved to obligations','small'));cs.append(c);
   }

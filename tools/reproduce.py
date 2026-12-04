@@ -26,6 +26,7 @@ def main()->int:
       ('household-cli','components/household',['scripts/cli_smoke.py','--out',str(out/'household/CLI_RESULTS.json')]),
       ('household-workflows','components/household',['scripts/demo_workflows.py','--out',str(out/'household/WORKFLOW_RESULTS.json')]),
       ('bridge-demo','components/bridge',['-m','kintsugi_bridge','demo']),
+      ('joint-household-handoff','.', ['tools/household_handoff.py']),
       ('publication-checks','.', ['tools/check_publication.py']),
     ]
     runs=[]

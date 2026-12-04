@@ -23,7 +23,7 @@ def main(argv=None):
     ap=argparse.ArgumentParser(description='Kintsugi local household controls. No automatic external account actions.')
     ap.add_argument('--state',default=str(Path.home()/'KintsugiJarvis'/'household-v3_2'))
     sub=ap.add_subparsers(dest='cmd',required=True)
-    sub.add_parser('doctor');sub.add_parser('init');sub.add_parser('status');sub.add_parser('tick')
+    sub.add_parser('doctor');sub.add_parser('init').add_argument('--timezone',help='IANA household timezone for day modes');sub.add_parser('status');sub.add_parser('tick')
     d=sub.add_parser('demo');d.add_argument('--serve',action='store_true');d.add_argument('--port',type=int,default=8765)
     s=sub.add_parser('serve');s.add_argument('--port',type=int,default=8765)
     q=sub.add_parser('phone-trial',help='Explicit private HTTPS trial; requires an already trusted certificate')
@@ -34,7 +34,7 @@ def main(argv=None):
 
         q=sub.add_parser(name);q.add_argument('file')
     q=sub.add_parser('capture');q.add_argument('text')
-    q=sub.add_parser('email');q.add_argument('file');q.add_argument('--mailbox',required=True);q.add_argument('--message-id',required=True)
+    q=sub.add_parser('email');q.add_argument('file');q.add_argument('--mailbox',required=True);q.add_argument('--message-id',required=True);q.add_argument('--source-revision')
     q=sub.add_parser('policy-probe');q.add_argument('file');q.add_argument('--sha256',required=True)
     q=sub.add_parser('measure');q.add_argument('kind');q.add_argument('value',type=int)
     q=sub.add_parser('backup');q.add_argument('destination')
@@ -71,13 +71,17 @@ def main(argv=None):
         serve(a.state,a.port);return
     h=Household(a.state)
     try:
-        if a.cmd=='init':emit({'state':str(h.root),'schema':'3.1','runtime_version':'3.2.0','writes':'local_only'})
+        if a.cmd=='init':
+            if a.timezone:h.set_household_timezone(a.timezone)
+            emit({'state':str(h.root),'schema':'3.1','runtime_version':'3.2.0','household_timezone':h.household_timezone(),'writes':'local_only'})
         elif a.cmd=='status':emit(h.snapshot())
         elif a.cmd=='tick':emit(h.tick())
         elif a.cmd=='routine':h.configure_routine(strict_json(Path(a.file).read_text()));emit({'saved':True,'external_schedules_created':0})
         elif a.cmd=='command':emit(h.command(strict_json(Path(a.file).read_text())))
         elif a.cmd=='capture':emit(h.command({'command_id':str(uuid.uuid4()),'op':'capture','text':a.text}))
-        elif a.cmd=='email':emit({'obligation_id':h.import_email(a.mailbox,a.message_id,strict_json(Path(a.file).read_text())),'status':'CANDIDATE'})
+        elif a.cmd=='email':
+            oid=h.import_email(a.mailbox,a.message_id,strict_json(Path(a.file).read_text()),source_revision=a.source_revision)
+            emit({'obligation_id':oid,'status':h._get('obligations',oid)['status']})
         elif a.cmd=='measure':h.measure(a.kind,a.value);emit(value_report(h.snapshot()['measurements']))
         elif a.cmd=='backup':
             from .migration import backup_household

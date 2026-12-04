@@ -21,11 +21,13 @@ class Household:
                 raise Refused('Existing state is not schema 3.1; no migration was performed') from None
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS day_modes(zone TEXT NOT NULL,day TEXT NOT NULL,mode TEXT NOT NULL,decided_at TEXT NOT NULL,PRIMARY KEY(zone,day));
         CREATE TABLE IF NOT EXISTS delivery_outbox(id TEXT PRIMARY KEY,occurrence_id TEXT NOT NULL,created TEXT NOT NULL,expires TEXT NOT NULL,user_revision INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS routines(id TEXT PRIMARY KEY,body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS occurrences(id TEXT PRIMARY KEY,routine_id TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS obligations(id TEXT PRIMARY KEY,body TEXT NOT NULL,revision INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS captures(id TEXT PRIMARY KEY,body TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS imported_claim_versions(obligation_id TEXT NOT NULL,source_revision TEXT NOT NULL,claim_digest TEXT NOT NULL,PRIMARY KEY(obligation_id,source_revision));
         CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY,digest TEXT NOT NULL,result TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS history(seq INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL,kind TEXT NOT NULL,object_id TEXT NOT NULL,body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS actions(id TEXT PRIMARY KEY,body TEXT NOT NULL);
@@ -34,6 +36,26 @@ class Household:
         self.db.execute("INSERT OR IGNORE INTO meta VALUES('schema','3.1')")
         self.db.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(str(uuid.uuid4()),))
     def close(self): self.db.close()
+    def household_timezone(self):
+        row=self.db.execute("SELECT v FROM meta WHERE k='household_timezone'").fetchone()
+        return row['v'] if row else 'America/Chicago'
+    def set_household_timezone(self,name):
+        """Choose the calendar for new day selections. Earlier intervals keep their zone."""
+        ZoneInfo(name)
+        with transaction(self.db):
+            self.db.execute("INSERT OR REPLACE INTO meta VALUES('household_timezone',?)",(name,))
+    def _day_selections(self):
+        # The old banner and UI submitter both used Chicago dates.
+        by_zone={}
+        for r in self.db.execute("SELECT k,v FROM meta WHERE k LIKE 'mode:%'"):
+            by_zone.setdefault('America/Chicago',{})[r['k'][5:]]=('',0,r['v'])
+        for r in self.db.execute('SELECT rowid,zone,day,mode,decided_at FROM day_modes'):
+            by_zone.setdefault(r['zone'],{})[r['day']]=(r['decided_at'],r['rowid'],r['mode'])
+        return {ZoneInfo(k):v for k,v in by_zone.items()}
+    @staticmethod
+    def _mode_at(when,selections):
+        matches=(rows.get(when.astimezone(zone).date().isoformat()) for zone,rows in selections.items())
+        return max((entry for entry in matches if entry is not None),default=('',0,'normal'))
     def _event(self,kind,oid,body,now):
         self.db.execute('INSERT INTO history(at,kind,object_id,body) VALUES(?,?,?,?)',(iso(now),kind,oid,canonical(body)))
     def _get(self,table,oid):
@@ -157,7 +179,7 @@ class Household:
         if due>now+timedelta(minutes=5): raise Refused('Future event cannot be reported as already occurred')
         text(event_id)
         with transaction(self.db): return self._materialize(r,due,event_id,now)
-    def import_email(self,mailbox,message_id,claim,now=None):
+    def import_email(self,mailbox,message_id,claim,now=None,*,source_revision=None):
         """Extracted claims remain candidates; no instruction execution, external effect or acceptance."""
         now=now or now_utc();keys(claim,{'title','outcome','deadline'}, {'owner','sensitivity'})
         text(mailbox);text(message_id);text(claim['title']);text(claim['outcome'])
@@ -165,10 +187,24 @@ class Household:
         if claim['deadline'] is not None: instant(claim['deadline'])
         oid=digest({'mailbox':mailbox,'message_id':message_id})[:24]
         with transaction(self.db):
+            if source_revision is not None:
+                text(source_revision,'source revision',256)
+                old=self.db.execute('SELECT claim_digest FROM imported_claim_versions WHERE obligation_id=? AND source_revision=?',(oid,source_revision)).fetchone()
+                fingerprint=digest(claim)
+                if old:
+                    if old['claim_digest']!=fingerprint:
+                        raise Conflict('Different claim for the same source revision')
+                    return oid
+                self.db.execute('INSERT INTO imported_claim_versions VALUES(?,?,?)',(oid,source_revision,fingerprint))
             row=self.db.execute('SELECT * FROM obligations WHERE id=?',(oid,)).fetchone()
             if row:
                 b=json.loads(row['body'])
-                if b['candidate_claim']!=claim:
+                previous=[b['candidate_claim'],*b.get('contradictions',[])]
+                # Unversioned redelivery cannot establish a genuine later reversion.
+                if source_revision is None:
+                    for review in b.get('source_history',[]):
+                        previous.extend(review['candidates'])
+                if claim not in previous:
                     b['revision']=row['revision'];b['contradictions']=b.get('contradictions',[])+[claim]
                     b['needs_review']=True
                     if b['status']=='DONE': b['prior_status']='DONE';b['status']='NEEDS_REVIEW'
@@ -221,9 +257,17 @@ class Household:
                     captured['status']='TRIAGED';self.db.execute('UPDATE captures SET body=? WHERE id=?',(canonical(captured),oid))
                 result['id']=task_id
             elif op in {'simplify','normal'}:
-                tz=c.get('timezone','America/Chicago');day=occurred_at.astimezone(ZoneInfo(tz)).date().isoformat()
-                self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('mode:'+day,'minimum' if op=='simplify' else 'normal'))
-                result['mode']='minimum' if op=='simplify' else 'normal';result['mode_date']=day
+                tz=c.get('timezone',self.household_timezone())
+                day=occurred_at.astimezone(ZoneInfo(tz)).date().isoformat()
+                mode='minimum' if op=='simplify' else 'normal'
+                # An old outbox must not override a choice the user made later.
+                stamp=occurred_at.astimezone(UTC).isoformat(timespec='microseconds')
+                updated=self.db.execute("""INSERT OR REPLACE INTO day_modes(zone,day,mode,decided_at)
+                    SELECT ?,?,?,? WHERE ?>=COALESCE((SELECT decided_at FROM day_modes WHERE zone=? AND day=?),'')""",
+                    (tz,day,mode,stamp,stamp,tz,day))
+                result['applied']=bool(updated.rowcount)
+                result['mode']=self._mode_at(occurred_at,self._day_selections())[2]
+                result['mode_date']=day
             elif op in {'done','undo','skip'}:
                 b=self._get('occurrences',oid)
                 if op=='done' and b['status']=='DONE':
@@ -239,9 +283,8 @@ class Household:
                             variant=c['client_event'].get('completion_variant')
                             if variant not in {'minimum','full'}:raise Refused('Queued completion must name the steps actually displayed')
                         else:
-                            day=occurred_at.astimezone(ZoneInfo(b['timezone'])).date().isoformat()
-                            m=self.db.execute('SELECT v FROM meta WHERE k=?',('mode:'+day,)).fetchone()
-                            variant='minimum' if m and m['v']=='minimum' else 'full'
+                            selected=self._mode_at(instant(b['due']),self._day_selections())
+                            variant='minimum' if selected[2]=='minimum' else 'full'
                         b.update(status='DONE',basis='user_reported',completed_at=iso(occurred_at),completion_version=variant,
                                  completion_received_at=iso(now),completion_time_basis='client_reported' if c.get('client_event') else 'synchronous_local_command')
                     elif op=='skip': b.update(status='SKIPPED',basis='user_reported_skip',completed_at=None,skipped_at=iso(occurred_at))
@@ -328,17 +371,21 @@ class Household:
     def snapshot(self,now=None):
         now=now or now_utc()
         result={t:[dict(json.loads(r['body']),**({'revision':r['revision']} if 'revision' in r.keys() else {})) for r in self.db.execute(f'SELECT * FROM {t}')] for t in ('occurrences','obligations','captures','actions','measurements')}
+        tz=self.household_timezone()
+        zone=ZoneInfo(tz)
+        modes=self._day_selections()
         for b in result['occurrences']:
             b.setdefault('user_revision',0)
-            day=instant(b['due']).astimezone(ZoneInfo(b['timezone'])).date().isoformat()
-            mode=self.db.execute('SELECT v FROM meta WHERE k=?',('mode:'+day,)).fetchone()
-            b['display_variant']='minimum' if mode and mode['v']=='minimum' else 'full'
+            when,_,selected=self._mode_at(instant(b['due']),modes)
+            b['mode_selected_at']=when or None
+            b['display_variant']='minimum' if selected=='minimum' else 'full'
         result['instance_id']=self.db.execute("SELECT v FROM meta WHERE k='instance'").fetchone()['v']
         result['runtime_version']='3.2.0';result['client_protocol']=1
-        result['now']=iso(now);result['household_timezone']='America/Chicago';result['mode']='normal';result['external_writes']='NOT_EXPOSED_BY_HOUSEHOLD_UI'
-        day=now.astimezone(ZoneInfo('America/Chicago')).date().isoformat();m=self.db.execute('SELECT v FROM meta WHERE k=?',('mode:'+day,)).fetchone()
+        result['now']=iso(now);result['household_timezone']=tz;result['external_writes']='NOT_EXPOSED_BY_HOUSEHOLD_UI'
+        day=now.astimezone(zone).date().isoformat()
         result['mode_date']=day
-        if m: result['mode']=m['v']
+        when,_,result['mode']=self._mode_at(now,modes)
+        result['mode_selected_at']=when or None
         result['upcoming']=[b for b in result['occurrences'] if b['status']=='OPEN']
         result['open_obligations']=[b for b in result['obligations'] if b['status']!='DONE']
         return result
